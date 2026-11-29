@@ -591,6 +591,37 @@ function action_preset(): void
 
 /* ================= Channel ================= */
 
+/** ID channel YouTube yang masih ada di pengaturan. */
+function configured_youtube_channel_ids(): array
+{
+    $ids = [];
+    foreach ((array)cfg('youtube.channels', []) as $ref) {
+        $ref = (string)$ref;
+        $id = preg_match('/^UC[\w-]{22}$/', $ref) ? $ref
+            : (string)q('SELECT id FROM channels WHERE lower(handle) = lower(?) OR id = ?', ['@' . ltrim($ref, '@'), $ref])->fetchColumn();
+        if ($id !== '') {
+            $ids[] = $id;
+        }
+    }
+    return array_values(array_unique($ids));
+}
+
+function orphan_youtube_videos(): int
+{
+    $keep = configured_youtube_channel_ids();
+    $in = $keep ? implode(',', array_fill(0, count($keep), '?')) : "''";
+    return (int)q("SELECT COUNT(*) FROM videos WHERE is_active = 1 AND COALESCE(source, 'youtube') = 'youtube' AND channel_id NOT IN ($in)", $keep)->fetchColumn();
+}
+
+function purge_orphan_youtube_videos(): int
+{
+    $keep = configured_youtube_channel_ids();
+    $in = $keep ? implode(',', array_fill(0, count($keep), '?')) : "''";
+    $n = q("UPDATE videos SET is_active = 0, updated_at = ? WHERE is_active = 1 AND COALESCE(source, 'youtube') = 'youtube' AND channel_id NOT IN ($in)", [now(), ...$keep])->rowCount();
+    q("UPDATE series SET is_active = 0, updated_at = ? WHERE is_active = 1 AND channel_id NOT IN ($in) AND channel_id IN (SELECT id FROM channels WHERE COALESCE(source, 'youtube') = 'youtube')", [now(), ...$keep]);
+    return $n;
+}
+
 function page_channels(): void
 {
     $site = current_site();
@@ -626,10 +657,27 @@ function page_channels(): void
                 }
                 redirect('/admin/channels');
             }
+            if ($act === 'purge') {
+                $n = purge_orphan_youtube_videos();
+                cache_clear();
+                flash("$n video dari channel yang sudah dihapus disembunyikan.");
+                redirect('/admin/channels');
+            }
             if ($act === 'remove') {
-                $c['youtube']['channels'] = array_values(array_diff((array)$c['youtube']['channels'], [(string)post('ref')]));
+                $ref = (string)post('ref');
+                $c['youtube']['channels'] = array_values(array_diff((array)$c['youtube']['channels'], [$ref]));
                 $site->save($c);
-                flash('Channel dihapus. Videonya akan disembunyikan pada pengambilan berikutnya.');
+                // langsung sembunyikan videonya (tidak menunggu pengambilan berikutnya)
+                $chId = preg_match('/^UC[\w-]{22}$/', $ref) ? $ref
+                    : (string)q('SELECT id FROM channels WHERE lower(handle) = lower(?) OR id = ?', ['@' . ltrim($ref, '@'), $ref])->fetchColumn();
+                $off = 0;
+                if ($chId !== '') {
+                    $off = q('UPDATE videos SET is_active = 0, updated_at = ? WHERE channel_id = ? AND is_active = 1', [now(), $chId])->rowCount();
+                    q('UPDATE series SET is_active = 0, updated_at = ? WHERE channel_id = ?', [now(), $chId]);
+                    q('DELETE FROM channels WHERE id = ?', [$chId]);
+                    cache_clear();
+                }
+                flash('Channel dihapus' . ($off ? " dan $off videonya langsung disembunyikan dari situs." : '. Videonya disembunyikan pada pengambilan berikutnya.'));
                 redirect('/admin/channels');
             }
             if ($act === 'add' || $act === 'add_selected') {
@@ -715,6 +763,11 @@ function page_channels(): void
         </tr>
       <?php endforeach; ?>
     </table>
+    <?php endif; ?>
+    <?php $orphan = orphan_youtube_videos(); if ($orphan > 0): ?>
+      <form method="post" class="row" style="margin-top:10px"><?= csrf_field() ?><input type="hidden" name="act" value="purge">
+        <span class="danger"><b><?= number_format($orphan) ?></b> video masih tampil dari channel yang sudah dihapus.</span>
+        <button class="btn ghost">Sembunyikan sekarang</button></form>
     <?php endif; ?>
 
     <h2>Sumber lain (tanpa API key)</h2>

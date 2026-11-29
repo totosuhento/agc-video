@@ -407,7 +407,8 @@ function page_settings(): void
         $c['site']['country'] = isset(COUNTRIES[post('site.country')]) ? (string)post('site.country') : '';
         $c['site']['niche'] = trim((string)post('site.niche'));
         $c['site']['item'] = trim((string)post('site.item'));
-        $c['site']['keywords'] = array_slice(str_list((string)post('site.keywords')), 0, 50);
+        $kwAll = array_values(array_unique(str_list((string)post('site.keywords'))));
+        $c['site']['keywords'] = array_slice($kwAll, 0, 50);
         $c['site']['intro'] = trim((string)post('site.intro'));
         $c['site']['group'] = (string)preg_replace('/[^a-z0-9_-]/', '', strtolower(trim((string)post('site.group'))));
         $c['site']['theme'] = post('site.theme') === 'light' ? 'light' : 'dark';
@@ -446,7 +447,7 @@ function page_settings(): void
         $c['analytics'] = (string)post('analytics');
         $site->save($c);
         cache_clear();
-        flash('Pengaturan disimpan.');
+        flash('Pengaturan disimpan.' . (count($kwAll) > 50 ? ' Catatan: keyword website maksimal 50, jadi ' . (count($kwAll) - 50) . ' keyword terakhir tidak disimpan.' : ''));
         redirect('/admin/settings');
     }
     $c = $site->cfg;
@@ -472,8 +473,14 @@ function page_settings(): void
           <label>Sebutan satu video <small>(mis. "K-drama")</small><input name="site[item]" value="<?= e($c['site']['item']) ?>"></label>
         </div>
         <label>Tagline <small>(kosong = otomatis)</small><input name="site[tagline]" value="<?= e($c['site']['tagline']) ?>" placeholder="<?= e(tagline()) ?>"></label>
-        <label>Keyword website <small>(satu per baris; tiap keyword jadi halaman topik /topic/... bila ada video yang cocok)</small>
+        <label>Keyword website <small>(satu per baris, maks. 50; tiap keyword jadi halaman topik /topic/...)</small>
           <textarea name="site[keywords]" rows="4"><?= e(implode("\n", (array)$c['site']['keywords'])) ?></textarea></label>
+        <?php $kwList = site_topics(); $kwOk = topics_with_videos(); ?>
+        <p class="help">Keyword ini <b>bukan</b> meta keywords (Google mengabaikannya). Fungsinya membuat halaman topik yang mengumpulkan video dengan kata itu di judul/tag.
+          Topik dengan kurang dari <?= TOPIC_MIN_VIDEOS ?> video otomatis <code>noindex</code> dan tidak tampil di menu/sitemap agar tidak dianggap konten tipis.
+          Saat ini: <b><?= count($kwOk) ?></b> dari <?= count($kwList) ?> keyword punya cukup video<?php if ($kwList && count($kwOk) < count($kwList)): ?>
+          — belum cukup: <?= e(implode(', ', array_slice(array_values(array_diff_key($kwList, $kwOk)), 0, 15))) ?><?= count($kwList) - count($kwOk) > 15 ? ', …' : '' ?><?php endif; ?>.
+          Pakai 10–30 kata yang memang sering muncul di judul video, mis. "revenge", "romance", "Excel".</p>
         <label>Grup situs saudara <small>(opsional; isi nama grup yang SAMA di situs lain dengan niche sama tapi bahasa berbeda, mis. "kdrama" → otomatis hreflang + pemilih bahasa)</small>
           <input name="site[group]" value="<?= e($c['site']['group']) ?>" placeholder="kdrama"></label>
         <label>Teks pembuka beranda <small>(opsional, tulis sendiri agar situs punya konten orisinal)</small>

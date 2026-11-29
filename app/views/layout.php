@@ -78,7 +78,7 @@ $hasArticles = function_exists('articles_count') && articles_count() > 0;
     <?= ad('footer') ?>
     <?php if ($topics): ?>
     <nav class="foot-topics" aria-label="<?= e(t('topics')) ?>">
-      <?php foreach ($topics as $slug => $kw): ?><a href="/topic/<?= e($slug) ?>"><?= e($kw) ?></a><?php endforeach; ?>
+      <?php foreach (array_slice($topics, 0, 20, true) as $slug => $kw): ?><a href="/topic/<?= e($slug) ?>"><?= e($kw) ?></a><?php endforeach; ?>
     </nav>
     <?php endif; ?>
     <nav class="foot-nav">

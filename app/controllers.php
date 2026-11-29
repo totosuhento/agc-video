@@ -255,6 +255,9 @@ function page_search(): array
     ]), ['title' => t('search') . ' | ' . cfg('site.name'), 'noindex' => true]);
 }
 
+/** Topik dengan video lebih sedikit dari ini dianggap halaman tipis: noindex, tidak di sitemap/footer. */
+const TOPIC_MIN_VIDEOS = 6;
+
 /** Halaman topik dari keyword situs: /topic/<slug> */
 function page_topic(string $slug): array
 {
@@ -275,10 +278,11 @@ function page_topic(string $slug): array
         'title' => t('topic_title', $kw) . ($page > 1 ? ' – ' . t('page_n', $page) : '') . ' | ' . cfg('site.name'),
         'description' => t('topic_meta', $kw),
         'canonical' => url('topic/' . $slug) . ($page > 1 ? '?page=' . $page : ''),
+        'noindex' => $total < TOPIC_MIN_VIDEOS,
     ]);
 }
 
-/** Topik yang punya minimal satu video (untuk menu & sitemap). @return array<string, string> */
+/** Topik yang punya cukup video (untuk menu, sitemap, beranda), urut dari yang videonya terbanyak. @return array<string, string> */
 function topics_with_videos(): array
 {
     static $memo = null;
@@ -286,11 +290,15 @@ function topics_with_videos(): array
         return $memo;
     }
     $memo = [];
+    $count = [];
     foreach (site_topics() as $slug => $kw) {
-        if (videos_search($kw, 1, 1)[1] > 0) {
+        $n = videos_search($kw, 1, 1)[1];
+        if ($n >= TOPIC_MIN_VIDEOS) {
             $memo[$slug] = $kw;
+            $count[$slug] = $n;
         }
     }
+    uksort($memo, fn($a, $b) => $count[$b] <=> $count[$a]);
     return $memo;
 }
 

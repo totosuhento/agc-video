@@ -271,8 +271,8 @@ function default_config(): array
             'label' => true,
             'head' => '', 'top' => '', 'below_player' => '', 'in_list' => '', 'in_article' => '', 'sidebar' => '', 'footer' => '',
             'body_end' => '',             // popunder / social bar / smartlink (khusus mode network/custom)
-            'safe_mode' => true,            // kurung kode iklan di iframe sandbox (anti iklan jahat yang membajak halaman)
-            'allow_page_scripts' => false,  // izinkan popunder/social bar di mode aman (berisiko)
+            'protect' => 'guard',           // guard | sandbox | off — perlindungan dari iklan jahat
+            'allow_page_scripts' => false,  // izinkan popunder/social bar saat perlindungan aktif (berisiko)
             'cta_enabled' => false, 'cta_text' => '', 'cta_note' => '', 'cta_url' => '',
             // CTA artikel default (bisa ditimpa per artikel)
             'acta_enabled' => false, 'acta_title' => '', 'acta_text' => '', 'acta_url' => '', 'acta_note' => '',

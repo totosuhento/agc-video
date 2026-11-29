@@ -221,7 +221,7 @@ function ad_allowed(string $slot): bool
 {
     if ($slot === 'body_end') {
         // Popunder/social bar berjalan langsung di halaman (tidak bisa dikurung). Mode aman: hanya bila diizinkan.
-        return ads_mode() !== 'adsense' && (!ads_safe_mode() || cfg('ads.allow_page_scripts', false));
+        return ads_mode() !== 'adsense' && (ads_protect() === 'off' || cfg('ads.allow_page_scripts', false));
     }
     if ($slot === 'cta') {
         return ads_mode() !== 'adsense';
@@ -229,10 +229,26 @@ function ad_allowed(string $slot): bool
     return true;
 }
 
-/** Mode iklan aman (default aktif): kode iklan dijalankan di dalam iframe terkurung (sandbox). */
+/**
+ * Perlindungan iklan:
+ *  guard   = (default) iklan tampil normal + penjaga halaman (anti pengalihan, anti clipboard berbahaya, anti lapisan palsu)
+ *  sandbox = paling ketat: setiap kode iklan dikurung di iframe (sebagian jaringan iklan menolak tampil)
+ *  off     = tanpa perlindungan
+ */
+function ads_protect(): string
+{
+    $p = (string)cfg('ads.protect', 'guard');
+    return in_array($p, ['guard', 'sandbox', 'off'], true) ? $p : 'guard';
+}
+
 function ads_safe_mode(): bool
 {
-    return (bool)cfg('ads.safe_mode', true);
+    return ads_protect() === 'sandbox';
+}
+
+function guard_script(): string
+{
+    return ads_protect() === 'off' ? '' : '<script src="/assets/guard.js?v=' . AGC_VERSION . '"></script>' . "\n";
 }
 
 /** AdSense dilarang dimasukkan ke iframe, jadi dibiarkan apa adanya. */

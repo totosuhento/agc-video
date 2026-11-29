@@ -21,6 +21,7 @@ $hasArticles = function_exists('articles_count') && articles_count() > 0;
 <html lang="<?= e(html_lang()) ?>" data-theme="<?= $theme ?>">
 <head>
 <meta charset="utf-8">
+<?= function_exists('guard_script') ? guard_script() : '' ?>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?></title>
 <meta name="description" content="<?= e($description) ?>">

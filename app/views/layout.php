@@ -132,6 +132,12 @@ document.querySelectorAll('[data-native-share]').forEach(function (b) {
   if (!navigator.share) { b.remove(); return; }
   b.addEventListener('click', function () { navigator.share({ title: b.dataset.title, url: b.dataset.url }).catch(function () {}); });
 });
+// Iklan dalam mode aman: tinggi iframe mengikuti isi iklan
+addEventListener('message', function (ev) {
+  var d = ev.data; if (!d || !d.nxAd) return;
+  var f = document.querySelector('iframe[data-nxad="' + d.nxAd + '"]');
+  if (f && ev.source === f.contentWindow) f.style.height = Math.min(Math.max(+d.h || 0, 30), 1200) + 'px';
+});
 </script>
 <?= ad_allowed('body_end') ? (string)cfg('ads.body_end', '') : '' ?>
 </body>

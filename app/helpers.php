@@ -8,7 +8,13 @@ function e(mixed $s): string
 
 function url(string $path = ''): string
 {
-    return rtrim((string)cfg('site.url'), '/') . '/' . ltrim($path, '/');
+    $base = rtrim((string)cfg('site.url'), '/');
+    // URL situs masih http:// padahal diakses lewat https → pakai https (canonical, sitemap, schema)
+    if (str_starts_with($base, 'http://') && PHP_SAPI !== 'cli' && request_is_https()
+        && normalize_host((string)parse_url($base, PHP_URL_HOST)) === normalize_host(request_host())) {
+        $base = 'https://' . substr($base, 7);
+    }
+    return $base . '/' . ltrim($path, '/');
 }
 
 const LANGS = [
@@ -213,10 +219,45 @@ function ads_mode(): string
 
 function ad_allowed(string $slot): bool
 {
-    if (in_array($slot, ['body_end', 'cta'], true)) {
+    if ($slot === 'body_end') {
+        // Popunder/social bar berjalan langsung di halaman (tidak bisa dikurung). Mode aman: hanya bila diizinkan.
+        return ads_mode() !== 'adsense' && (!ads_safe_mode() || cfg('ads.allow_page_scripts', false));
+    }
+    if ($slot === 'cta') {
         return ads_mode() !== 'adsense';
     }
     return true;
+}
+
+/** Mode iklan aman (default aktif): kode iklan dijalankan di dalam iframe terkurung (sandbox). */
+function ads_safe_mode(): bool
+{
+    return (bool)cfg('ads.safe_mode', true);
+}
+
+/** AdSense dilarang dimasukkan ke iframe, jadi dibiarkan apa adanya. */
+function ad_is_adsense(string $code): bool
+{
+    return str_contains($code, 'adsbygoogle') || str_contains($code, 'googlesyndication');
+}
+
+/**
+ * Kurung kode iklan di iframe sandbox: iklan tetap tampil dan bisa diklik (landing page terbuka di tab baru),
+ * tapi TIDAK bisa mengalihkan/menutupi halaman situs (mis. halaman "verifikasi Cloudflare" palsu),
+ * tidak bisa membaca cookie/admin situs, dan tidak bisa menulis ke clipboard tanpa klik.
+ */
+function ad_sandbox(string $slot, string $code): string
+{
+    static $n = 0;
+    $id = 'nxad' . (++$n);
+    $h = preg_match("/['\"]?height['\"]?\s*[:=]\s*['\"]?(\d{2,4})/i", $code, $m) ? (int)$m[1] : ($slot === 'sidebar' ? 250 : 120);
+    $doc = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">'
+        . '<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}body{display:flex;flex-direction:column;align-items:center}</style></head><body>'
+        . $code
+        . '<script>(function(){var l=0;function s(){var h=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight);if(h!==l){l=h;parent.postMessage({nxAd:"' . $id . '",h:h},"*")}}'
+        . 'if(window.ResizeObserver)new ResizeObserver(s).observe(document.body);setInterval(s,1500);addEventListener("load",s);s()})()</script></body></html>';
+    return '<iframe class="ad-frame" data-nxad="' . $id . '" title="' . e(t('ad_label')) . '" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" allow=""'
+        . ' referrerpolicy="strict-origin-when-cross-origin" scrolling="no" style="height:' . min(1200, max(50, $h)) . 'px" srcdoc="' . e($doc) . '"></iframe>';
 }
 
 function ad(string $slot): string
@@ -225,8 +266,23 @@ function ad(string $slot): string
     if ($code === '' || !ad_allowed($slot)) {
         return '';
     }
-    $label = cfg('ads.label', true) && $slot !== 'head' ? '<span class="ad-label">' . e(t('ad_label')) . '</span>' : '';
+    if ($slot !== 'head' && $slot !== 'body_end' && ads_safe_mode() && !ad_is_adsense($code)) {
+        $code = ad_sandbox($slot, $code);
+    }
+    $label = cfg('ads.label', true) && $slot !== 'head' && $slot !== 'body_end' ? '<span class="ad-label">' . e(t('ad_label')) . '</span>' : '';
     return '<div class="ad ad-' . e($slot) . '">' . $label . $code . '</div>';
+}
+
+/** Header keamanan untuk setiap respons. */
+function security_headers(): void
+{
+    if (headers_sent()) {
+        return;
+    }
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-read=(), clipboard-write=(self)');
 }
 
 function adsense_client(): string

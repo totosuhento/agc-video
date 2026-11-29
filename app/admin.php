@@ -809,6 +809,8 @@ function page_ads(): void
             flash('Format AdSense publisher ID salah (contoh: ca-pub-1234567890123456).', 'err');
         }
         $c['ads']['label'] = (bool)post('ads.label', false);
+        $c['ads']['safe_mode'] = (bool)post('ads.safe_mode', false);
+        $c['ads']['allow_page_scripts'] = (bool)post('ads.allow_page_scripts', false);
         foreach (array_keys($slots) as $s) {
             $c['ads'][$s] = (string)post('ads.' . $s);
         }
@@ -844,6 +846,16 @@ function page_ads(): void
           <span><b>CPM / CPA</b> (Adsterra, Monetag, PropellerAds, jaringan CPA, dll.) — semua slot, popunder/social bar, dan tombol CPA aktif. Auto ads AdSense mati.</span></label>
         <label class="radio"><input type="radio" name="ads[mode]" value="custom" <?= $a['mode'] === 'custom' ? 'checked' : '' ?>>
           <span><b>Campuran</b> — semua aktif. ⚠️ AdSense sering menolak atau menutup akun bila situs juga memakai popunder/redirect.</span></label>
+      </fieldset>
+
+      <fieldset id="safe"><legend>🛡️ Keamanan iklan</legend>
+        <label class="check"><input type="checkbox" name="ads[safe_mode]" value="1" <?= ($a['safe_mode'] ?? true) ? 'checked' : '' ?>> <b>Mode iklan aman</b> (disarankan) — setiap kode iklan dijalankan di dalam kotak terkurung (iframe sandbox)</label>
+        <p class="help">Iklan tetap tampil dan tetap bisa diklik (halaman pengiklan terbuka di tab baru), tetapi iklan jahat dari jaringan iklan <b>tidak bisa</b>
+          mengalihkan atau menutupi halaman situs Anda (mis. halaman "verifikasi Cloudflare" palsu yang menyuruh menekan Win+R), tidak bisa membaca data situs, dan tidak bisa menyalin perintah ke clipboard pengunjung.
+          Kode Google AdSense otomatis tidak dikurung karena AdSense melarang iklannya di dalam iframe.</p>
+        <label class="check"><input type="checkbox" name="ads[allow_page_scripts]" value="1" <?= !empty($a['allow_page_scripts']) ? 'checked' : '' ?>> Izinkan juga kode di slot <b>Akhir &lt;body&gt;</b> (popunder / social bar) saat mode aman aktif</label>
+        <p class="help">⚠️ Popunder dan social bar harus berjalan langsung di halaman, jadi tidak bisa dikurung. Format inilah yang paling sering membawa iklan jahat. Biarkan tidak dicentang kecuali Anda menerima risikonya.
+          <?php if (($a['safe_mode'] ?? true) && empty($a['allow_page_scripts']) && trim((string)$a['body_end']) !== ''): ?><br><b class="danger">Slot "Akhir &lt;body&gt;" berisi kode tetapi saat ini TIDAK ditampilkan karena mode aman.</b><?php endif; ?></p>
       </fieldset>
 
       <fieldset><legend>Google AdSense</legend>

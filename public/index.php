@@ -56,6 +56,7 @@ try {
     exit('Server error. Cek izin tulis folder storage/ dan log PHP.');
 }
 
+security_headers();
 $isGet = in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true);
 $cacheable = $isGet && $path !== '/search';
 $key = md5($path . '?' . ($_SERVER['QUERY_STRING'] ?? ''));

@@ -247,6 +247,17 @@ function adsense_head(): string
 }
 
 /** Isi ads.txt: teks dari admin + baris AdSense otomatis bila belum ada. */
+/** Slot yang hanya boleh tampil sekali per halaman (mis. native banner dengan id container unik). */
+function ad_once(string $slot): string
+{
+    static $done = [];
+    if (isset($done[$slot])) {
+        return '';
+    }
+    $done[$slot] = true;
+    return ad($slot);
+}
+
 function ads_txt(): string
 {
     $txt = trim(str_replace("\r", '', (string)cfg('ads.ads_txt', '')));

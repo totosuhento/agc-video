@@ -63,6 +63,7 @@ $hasArticles = function_exists('articles_count') && articles_count() > 0;
     <nav class="nav">
       <a href="/latest"><?= e(t('latest')) ?></a>
       <a href="/popular"><?= e(t('popular')) ?></a>
+      <?php if (top_enabled()): ?><a href="/top"><?= e(top_label('top_nav')) ?></a><?php endif; ?>
       <a href="/series"><?= e(t('series')) ?></a>
       <?php if ($hasArticles): ?><a href="/articles"><?= e(t('articles')) ?></a><?php endif; ?>
     </nav>

@@ -151,6 +151,61 @@ function page_series_list(): array
     ]);
 }
 
+/* ================= Top N: peringkat paling banyak ditonton (aset untuk backlink) ================= */
+
+function top_enabled(): bool
+{
+    return (bool)cfg('seo.top_enabled', true);
+}
+
+function top_count(): int
+{
+    return max(10, min(50, (int)cfg('seo.top_count', 20)));
+}
+
+function top_label(string $key, ?int $n = null, mixed ...$args): string
+{
+    return str_replace('{n}', (string)($n ?? top_count()), t($key, ...$args));
+}
+
+function page_top(): array
+{
+    if (!top_enabled()) {
+        return not_found();
+    }
+    $n = top_count();
+    $items = q('SELECT ' . VIDEO_COLS . ' FROM videos v WHERE v.is_active = 1 ORDER BY v.views DESC LIMIT ?', [$n])->fetchAll();
+    if (!$items) {
+        return not_found();
+    }
+    $n = count($items);   // situs baru bisa punya video lebih sedikit dari target
+    // Rilisan baru: hanya yang BELUM ada di daftar utama, agar tidak dobel
+    $inTop = array_flip(array_column($items, 'id'));
+    $fresh = array_slice(array_values(array_filter(
+        q('SELECT ' . VIDEO_COLS . ' FROM videos v WHERE v.is_active = 1 AND v.published_at >= ? ORDER BY v.views DESC LIMIT 60',
+            [gmdate('Y-m-d H:i:s', time() - 30 * 86400)])->fetchAll(),
+        fn($v) => !isset($inTop[$v['id']]))), 0, 10);
+    $title = top_label('top_title', $n);
+    $canonical = url('top');
+    $updated = meta_get('last_fetch') ?: now();
+    $schema = [
+        '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $title, 'url' => $canonical,
+        'numberOfItems' => count($items), 'itemListOrder' => 'https://schema.org/ItemListOrderDescending',
+        'itemListElement' => array_map(fn($v, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => url('video/' . $v['slug']), 'name' => $v['title']],
+            $items, array_keys($items)),
+    ];
+    $cite = '<a href="' . $canonical . '">' . e($title) . '</a> – ' . e((string)cfg('site.name'));
+    return html(view('top', [
+        'title' => $title, 'items' => $items, 'fresh' => count($fresh) >= 3 ? $fresh : [], 'updated' => $updated, 'cite' => $cite,
+    ]), [
+        'title' => $title . ' | ' . cfg('site.name'),
+        'description' => top_label('top_meta', $n, $n, cfg('site.name')),
+        'canonical' => $canonical,
+        'image' => (string)($items[0]['thumb'] ?? ''),
+        'schema' => $schema,
+    ]);
+}
+
 function page_listing(string $which): array
 {
     $page = current_page();
@@ -358,7 +413,7 @@ function sitemap_part(string $kind, string $n): array
     $offset = ($page - 1) * SITEMAP_SIZE;
     $urls = [];
     if ($kind === 'pages') {
-        foreach (['', 'latest', 'popular', 'series', 'about', 'privacy', 'disclaimer', 'contact', ...(show_impressum() ? ['impressum'] : [])] as $p) {
+        foreach (['', 'latest', 'popular', ...(top_enabled() ? ['top'] : []), 'series', 'about', 'privacy', 'disclaimer', 'contact', ...(show_impressum() ? ['impressum'] : [])] as $p) {
             $urls[] = [url($p), null];
         }
         foreach (channels_all() as $c) {

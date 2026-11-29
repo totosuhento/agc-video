@@ -435,6 +435,8 @@ function page_settings(): void
 
         $c['seo']['video_index'] = post('seo.video_index') === 'all' ? 'all' : 'smart';
         $c['seo']['indexnow'] = (bool)post('seo.indexnow', false);
+        $c['seo']['top_enabled'] = (bool)post('seo.top_enabled', false);
+        $c['seo']['top_count'] = clamp_int(post('seo.top_count'), 10, 50, 20);
         foreach (array_keys(SEO_VERIFY) as $k) {
             $c['seo'][$k] = seo_verify_code((string)post('seo.' . $k));
         }
@@ -542,6 +544,12 @@ function page_settings(): void
             <label>Kode verifikasi <?= e($label) ?><input name="seo[<?= $k ?>]" value="<?= e((string)($c['seo'][$k] ?? '')) ?>" placeholder="tempel kode atau seluruh tag &lt;meta&gt;"></label>
           <?php endforeach; ?>
         </div>
+        <div class="grid2">
+          <label class="check"><input type="checkbox" name="seo[top_enabled]" value="1" <?= ($c['seo']['top_enabled'] ?? true) ? 'checked' : '' ?>> Halaman peringkat "Top" otomatis (<code>/top</code>)</label>
+          <label>Jumlah video di peringkat<input type="number" name="seo[top_count]" value="<?= (int)($c['seo']['top_count'] ?? 20) ?>" min="10" max="50"></label>
+        </div>
+        <p class="help">Peringkat video paling banyak ditonton, diperbarui otomatis tiap jam, lengkap dengan kotak "kutip daftar ini" agar blog/forum menautkan situs Anda (backlink).
+          Halaman: <a href="<?= e(rtrim((string)$c['site']['url'], '/')) ?>/top" target="_blank" rel="noopener"><?= e(rtrim((string)$c['site']['url'], '/')) ?>/top</a></p>
         <p class="help">Sitemap untuk didaftarkan: <code><?= e(rtrim((string)$c['site']['url'], '/')) ?>/sitemap.xml</code></p>
       </fieldset>
 

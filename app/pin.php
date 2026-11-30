@@ -107,14 +107,18 @@ function pin_url(string $kind, string $slug, string $title): string
     if (!pin_enabled() || pin_title($title) === '') {
         return '';
     }
-    return url('pin/' . ($kind === 'video' ? 'v' : 'a') . '/' . $slug . '.jpg');
+    $k = $kind === 'video' ? 'v' : 'a';
+    $src = pin_source($k, $slug);
+    // Versi di nama file: bila judul/gambar/warna berubah, URL ikut berubah → CDN hosting & Pinterest tidak memakai gambar lama.
+    return $src ? url('pin/' . $k . '/' . $slug . '.' . substr(pin_hash(...$src), 0, 8) . '.jpg') : '';
 }
 
-/** Route /pin/(a|v)/<slug>.jpg */
-function pin_image(string $k, string $slug): array
+/** [baris data, URL gambar sumber] untuk artikel/video yang sudah terbit. */
+function pin_source(string $k, string $slug): ?array
 {
-    if (!pin_enabled()) {
-        return not_found();
+    static $memo = [];
+    if (array_key_exists($k . $slug, $memo)) {
+        return $memo[$k . $slug];
     }
     if ($k === 'a') {
         $row = q("SELECT id, slug, title, cover, keyword FROM articles WHERE slug = ? AND status = 'published' AND published_at <= ?", [$slug, now()])->fetch();
@@ -123,12 +127,27 @@ function pin_image(string $k, string $slug): array
         $row = q('SELECT ' . VIDEO_COLS . ' FROM videos v WHERE v.slug = ? AND v.is_active = 1', [$slug])->fetch();
         $img = $row ? (video_source($row) === 'youtube' ? yt_thumb((string)$row['id'], 'maxresdefault') : (string)$row['thumb']) : '';
     }
+    return $memo[$k . $slug] = $row ? [$row, $img] : null;
+}
+
+function pin_hash(array $row, string $img): string
+{
+    return md5($row['title'] . '|' . $img . '|' . cfg('site.accent') . '|' . cfg('site.url') . '|' . pin_cta_text() . '|' . cfg('social.pin_kicker', '') . '|4');
+}
+
+/** Route /pin/(a|v)/<slug>[.<versi>].jpg — selalu menyajikan gambar terbaru. */
+function pin_image(string $k, string $slug): array
+{
+    if (!pin_enabled()) {
+        return not_found();
+    }
+    [$row, $img] = pin_source($k, $slug) ?? [null, ''];
     if (!$row || pin_title((string)$row['title']) === '') {
         return not_found();
     }
     $id = (string)$row['id'];
     $dir = current_site()->dir('pins');
-    $hash = substr(md5($row['title'] . '|' . $img . '|' . cfg('site.accent') . '|' . cfg('site.url') . '|' . pin_cta_text() . '|' . cfg('social.pin_kicker', '') . '|4'), 0, 10);
+    $hash = substr(pin_hash($row, $img), 0, 10);
     $file = $dir . '/' . $k . '-' . preg_replace('/[^\w-]/', '', $id) . '-' . $hash . '.jpg';
     if (!is_file($file)) {
         $jpg = pin_render(pin_title((string)$row['title']), pin_fetch_image($img));

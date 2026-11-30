@@ -429,8 +429,11 @@ function page_settings(): void
         $c['ai']['enabled'] = (bool)post('ai.enabled', false);
         $c['ai']['provider'] = in_array(post('ai.provider'), ['', 'anthropic', 'openai'], true) ? (string)post('ai.provider') : '';
         $c['ai']['api_key'] = trim((string)post('ai.api_key'));
-        $c['ai']['model'] = trim((string)post('ai.model'));
         $c['ai']['endpoint'] = trim((string)post('ai.endpoint'));
+        $c['ai']['model'] = AI::normalizeModel((string)post('ai.model'), $c['ai']['provider'], $c['ai']['endpoint']);
+        if (in_array(strtolower($c['ai']['model']), ['openai', 'anthropic', 'chatgpt', 'claude', 'gpt'], true)) {
+            $c['ai']['model'] = '';   // nama penyedia, bukan model → pakai global
+        }
         $c['ai']['per_run'] = clamp_int(post('ai.per_run'), 1, 500, 30);
         $c['ai']['articles_per_run'] = clamp_int(post('ai.articles_per_run'), 0, 20, 2);
 
@@ -1119,13 +1122,20 @@ function page_global(): void
             $g['youtube_api_key'] = trim((string)post('youtube_api_key'));
             $g['ai_provider'] = in_array(post('ai_provider'), ['anthropic', 'openai'], true) ? (string)post('ai_provider') : 'anthropic';
             $g['ai_api_key'] = trim((string)post('ai_api_key'));
-            $g['ai_model'] = trim((string)post('ai_model'));
             $g['ai_endpoint'] = trim((string)post('ai_endpoint'));
+            $g['ai_model'] = AI::normalizeModel((string)post('ai_model'), $g['ai_provider'], $g['ai_endpoint']);
+            if (in_array(strtolower($g['ai_model']), ['openai', 'anthropic', 'chatgpt', 'claude', 'gpt'], true)) {
+                $g['ai_model'] = '';
+                flash('"' . (string)post('ai_model') . '" adalah nama penyedia, bukan nama model. Klik "Simpan & tes AI" untuk melihat daftar model.', 'err');
+            }
             gset('global', $g);
             if (in_array((string)post('admin_tz'), DateTimeZone::listIdentifiers(), true)) {
                 gset('admin_tz', (string)post('admin_tz'));
             }
             flash('Pengaturan global disimpan.');
+            if ($act === 'aitest') {
+                $_SESSION['ai_diag'] = AI::diagnose();
+            }
         }
         redirect('/admin/global');
     }
@@ -1138,11 +1148,21 @@ function page_global(): void
         <p class="help">Kuota 10.000 unit/hari per key dibagi semua situs. Situs besar bisa memakai key sendiri di Pengaturan situs.</p>
         <div class="grid2">
           <label>AI provider<select name="ai_provider"><option value="anthropic" <?= $g['ai_provider'] === 'anthropic' ? 'selected' : '' ?>>Anthropic (Claude)</option><option value="openai" <?= $g['ai_provider'] === 'openai' ? 'selected' : '' ?>>OpenAI / kompatibel</option></select></label>
-          <label>AI model<input name="ai_model" value="<?= e($g['ai_model']) ?>" placeholder="claude-haiku-5-5"></label>
+          <label>AI model<input name="ai_model" id="ai_model" value="<?= e($g['ai_model']) ?>" placeholder="claude-haiku-5-5" list="ai_models" autocomplete="off"></label>
           <label>AI API key<input name="ai_api_key" value="<?= e($g['ai_api_key']) ?>"></label>
           <label>AI endpoint <small>(opsional)</small><input name="ai_endpoint" value="<?= e($g['ai_endpoint']) ?>"></label>
         </div>
-        <p class="help">Biaya API AI ditagih terpisah oleh penyedianya (tidak termasuk langganan chat). Deskripsi video AI hanya berjalan di situs yang mengaktifkannya; antrian artikel berjalan bila API key terisi.</p>
+        <?php $diag = $_SESSION['ai_diag'] ?? null; unset($_SESSION['ai_diag']); ?>
+        <?php if ($diag): ?>
+          <p class="msg <?= $diag['ok'] ? 'ok' : 'err' ?>"><?= e($diag['msg']) ?></p>
+          <?php if ($diag['models']): ?>
+            <p class="help">Model yang tersedia untuk API key ini (<?= count($diag['models']) ?>) — klik untuk memakai, lalu <b>Simpan</b>. Pilih yang berakhiran <code>mini</code>/<code>nano</code>/<code>haiku</code> agar hemat.</p>
+            <p class="chips"><?php foreach (array_slice($diag['models'], 0, 60) as $mid): ?><button type="button" class="btn ghost sm" onclick="document.getElementById('ai_model').value=this.textContent"><?= e($mid) ?></button> <?php endforeach; ?></p>
+            <datalist id="ai_models"><?php foreach ($diag['models'] as $mid): ?><option value="<?= e($mid) ?>"><?php endforeach; ?></datalist>
+          <?php endif; ?>
+        <?php endif; ?>
+        <p><button class="btn ghost" name="act" value="aitest">Simpan &amp; tes AI + tampilkan model</button></p>
+        <p class="help">Isi nama model persis seperti di daftar penyedia (huruf kecil, pakai tanda hubung, tanpa spasi) — bukan "openai"/"chatgpt". Biaya API AI ditagih terpisah oleh penyedianya (tidak termasuk langganan chat). Deskripsi video AI hanya berjalan di situs yang mengaktifkannya; antrian artikel berjalan bila API key terisi.</p>
         <label>Zona waktu admin <small>(untuk jadwal terbit artikel)</small><select name="admin_tz">
           <?php foreach (['Asia/Jakarta' => 'WIB (Jakarta)', 'Asia/Makassar' => 'WITA (Makassar)', 'Asia/Jayapura' => 'WIT (Jayapura)', 'Europe/Berlin' => 'Jerman / Eropa Tengah', 'Europe/London' => 'Inggris', 'America/New_York' => 'AS Timur', 'America/Los_Angeles' => 'AS Barat', 'UTC' => 'UTC'] as $tz => $lbl): ?>
             <option value="<?= e($tz) ?>" <?= admin_tz()->getName() === $tz ? 'selected' : '' ?>><?= e($lbl) ?></option>

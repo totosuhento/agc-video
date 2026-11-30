@@ -189,26 +189,143 @@ final class AI
         return preg_match('/^[A-Z]{2}$/', $country) ? "$lang for readers in country code $country (use local spelling and conventions)" : $lang;
     }
 
+    /** Rapikan nama model yang ditempel: kutip, spasi, "GPT-6 Luna" → "gpt-6-luna" (khusus OpenAI resmi). */
+    public static function normalizeModel(string $model, string $provider = '', string $endpoint = ''): string
+    {
+        $m = trim($model, " \t\n\r\0\x0B\"'`");
+        $m = (string)preg_replace('/\s+/', ' ', $m);
+        if ($provider !== 'anthropic' && ($endpoint === '' || str_contains($endpoint, 'api.openai.com'))) {
+            $m = strtolower(str_replace(' ', '-', $m));
+        }
+        return $m;
+    }
+
+    private static function isOpenAiOfficial(): bool
+    {
+        $ep = (string)cfg('ai.endpoint', '');
+        return cfg('ai.provider') !== 'anthropic' && ($ep === '' || str_contains($ep, 'api.openai.com'));
+    }
+
+    /** Pesan error API → penjelasan singkat untuk admin. */
+    public static function explain(string $msg): string
+    {
+        $hint = '';
+        if (preg_match('/invalid model id|model_not_found|does not exist|not_found_error.*model/i', $msg)) {
+            $hint = 'Nama model salah/tidak tersedia untuk akun ini. Klik tombol "Simpan & tes AI" di menu Global lalu pilih salah satu model dari daftar.';
+        } elseif (preg_match('/\b401\b|invalid_api_key|token_invalidated|authentication/i', $msg)) {
+            $hint = 'API key salah/dicabut. Buat key baru, tempel di Global, dan kosongkan kolom key di Pengaturan situs.';
+        } elseif (preg_match('/insufficient_quota|credit balance|billing/i', $msg)) {
+            $hint = 'Saldo API habis. Isi saldo di halaman Billing penyedia AI.';
+        } elseif (preg_match('/\b429\b|rate.?limit/i', $msg)) {
+            $hint = 'Terlalu banyak permintaan. Tunggu beberapa menit lalu coba lagi.';
+        }
+        return $hint !== '' ? "$msg → $hint" : $msg;
+    }
+
     private static function complete(string $prompt, int $maxTokens = 700): string
     {
         if (self::$fake) {
             return (string)(self::$fake)($prompt);
         }
-        $key = (string)cfg('ai.api_key', '');
-        $model = (string)cfg('ai.model', '');
+        $key = trim((string)cfg('ai.api_key', ''));
+        $model = self::normalizeModel((string)cfg('ai.model', ''), (string)cfg('ai.provider', ''), (string)cfg('ai.endpoint', ''));
         if ($key === '' || $model === '') {
             throw new RuntimeException('ai.api_key / ai.model belum diisi');
         }
-        if (cfg('ai.provider') === 'anthropic') {
-            $res = self::post(cfg('ai.endpoint') ?: 'https://api.anthropic.com/v1/messages', [
-                'x-api-key: ' . $key, 'anthropic-version: 2023-06-01',
-            ], ['model' => $model, 'max_tokens' => $maxTokens, 'messages' => [['role' => 'user', 'content' => $prompt]]]);
-            return (string)($res['content'][0]['text'] ?? '');
+        $messages = [['role' => 'user', 'content' => $prompt]];
+        try {
+            if (cfg('ai.provider') === 'anthropic') {
+                $res = self::post(cfg('ai.endpoint') ?: 'https://api.anthropic.com/v1/messages', [
+                    'x-api-key: ' . $key, 'anthropic-version: 2023-06-01',
+                ], ['model' => $model, 'max_tokens' => $maxTokens, 'messages' => $messages]);
+                return (string)($res['content'][0]['text'] ?? '');
+            }
+            $url = cfg('ai.endpoint') ?: 'https://api.openai.com/v1/chat/completions';
+            $auth = ['Authorization: Bearer ' . $key];
+            if (!self::isOpenAiOfficial()) {
+                $res = self::post($url, $auth, ['model' => $model, 'max_tokens' => $maxTokens, 'messages' => $messages]);
+                return (string)($res['choices'][0]['message']['content'] ?? '');
+            }
+            // OpenAI resmi: model baru memakai max_completion_tokens; model "reasoning" butuh ruang ekstra untuk berpikir.
+            $body = ['model' => $model, 'max_completion_tokens' => $maxTokens + 4000, 'messages' => $messages];
+            try {
+                $res = self::post($url, $auth, $body);
+            } catch (RuntimeException $e) {
+                if (!preg_match('/max_completion_tokens/', $e->getMessage())) {
+                    throw $e;
+                }
+                unset($body['max_completion_tokens']);
+                $body['max_tokens'] = $maxTokens;   // model lama
+                $res = self::post($url, $auth, $body);
+            }
+            return (string)($res['choices'][0]['message']['content'] ?? '');
+        } catch (RuntimeException $e) {
+            throw new RuntimeException(self::explain($e->getMessage()), 0, $e);
         }
-        $res = self::post(cfg('ai.endpoint') ?: 'https://api.openai.com/v1/chat/completions', [
-            'Authorization: Bearer ' . $key,
-        ], ['model' => $model, 'max_tokens' => $maxTokens, 'messages' => [['role' => 'user', 'content' => $prompt]]]);
-        return (string)($res['choices'][0]['message']['content'] ?? '');
+    }
+
+    /** Untuk tombol "Tes AI": daftar model yang bisa dipakai key ini + uji tulis 1 kalimat. */
+    public static function diagnose(): array
+    {
+        $key = trim((string)cfg('ai.api_key', ''));
+        $provider = (string)cfg('ai.provider', '');
+        $out = ['models' => [], 'ok' => false, 'msg' => ''];
+        if ($key === '') {
+            $out['msg'] = 'API key belum diisi.';
+            return $out;
+        }
+        $ep = (string)cfg('ai.endpoint', '');
+        if ($provider === 'anthropic') {
+            $url = $ep !== '' ? (string)preg_replace('#/messages/?$#', '/models', $ep) : 'https://api.anthropic.com/v1/models';
+            $headers = ['x-api-key: ' . $key, 'anthropic-version: 2023-06-01'];
+        } else {
+            $url = $ep !== '' ? (string)preg_replace('#/chat/completions/?$#', '/models', $ep) : 'https://api.openai.com/v1/models';
+            $headers = ['Authorization: Bearer ' . $key];
+        }
+        try {
+            $res = self::get($url . (str_contains($url, '?') ? '&' : '?') . 'limit=1000', $headers);
+            $ids = array_values(array_filter(array_map(fn($m) => (string)($m['id'] ?? ''), (array)($res['data'] ?? []))));
+            if ($provider !== 'anthropic' && self::isOpenAiOfficial()) {
+                // hanya model teks/chat
+                $ids = array_values(array_filter($ids, fn($id) => preg_match('/^(gpt-|o\d|chatgpt-)/', $id)
+                    && !preg_match('/(audio|realtime|transcribe|tts|image|search|embedding|moderation|instruct|codex)/', $id)));
+            }
+            rsort($ids, SORT_NATURAL);
+            $out['models'] = $ids;
+        } catch (RuntimeException $e) {
+            $out['msg'] = 'Gagal mengambil daftar model: ' . self::explain($e->getMessage());
+            return $out;
+        }
+        if (trim((string)cfg('ai.model', '')) === '') {
+            $out['msg'] = 'Koneksi & API key OK, tapi nama model belum diisi. Klik salah satu model di bawah, lalu klik "Simpan & tes AI" lagi.';
+            return $out;
+        }
+        try {
+            $txt = trim(self::complete('Reply with exactly: OK', 50));
+            $out['ok'] = true;
+            $out['msg'] = 'Tes berhasil — model "' . self::normalizeModel((string)cfg('ai.model', ''), $provider, $ep) . '" menjawab: ' . mb_substr($txt, 0, 40);
+        } catch (RuntimeException $e) {
+            $out['msg'] = 'Tes tulis gagal: ' . $e->getMessage();
+        }
+        return $out;
+    }
+
+    private static function get(string $url, array $headers): array
+    {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => $headers]);
+        $raw = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($raw === false) {
+            throw new RuntimeException('cURL: ' . $err);
+        }
+        $json = json_decode((string)$raw, true);
+        if ($code >= 400 || !is_array($json)) {
+            throw new RuntimeException("AI API $code: " . substr((string)$raw, 0, 300));
+        }
+        return $json;
     }
 
     private static function post(string $url, array $headers, array $body): array

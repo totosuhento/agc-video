@@ -191,7 +191,7 @@ function process_article_queue(int $max): int
     foreach ($items as $it) {
         try {
             $kw = trim((string)$it['keyword']);
-            $videos = $kw !== '' ? videos_search($kw, 1, 12)[0] : [];
+            $videos = $kw !== '' ? article_videos(['title' => (string)$it['brief'], 'keyword' => $kw], 12) : [];   // paling cocok dulu, bukan sekadar terpopuler
             $a = AI::articleFull((string)$it['brief'], $kw, $videos, (string)$it['notes']);
             $slug = slugify($a['title'], 90);
             if ($slug === 'video') {

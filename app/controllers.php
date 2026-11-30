@@ -322,7 +322,7 @@ function page_article(string $slug): array
     if (!$a) {
         return not_found();
     }
-    $related = trim((string)$a['keyword']) !== '' ? videos_search((string)$a['keyword'], 1, 8)[0] : [];
+    $related = article_videos($a, 8);
     $more = articles_related($a['title'] . ' ' . $a['keyword'], 3, $slug);
     $desc = excerpt(trim((string)$a['excerpt']) ?: (string)preg_replace('/[#*\[\]>]/', '', (string)$a['body']), 158);
     $image = (string)($a['cover'] ?: ($related ? ($related[0]['thumb'] ?: video_thumb($related[0], 'hqdefault')) : ''));
@@ -347,6 +347,7 @@ function page_article(string $slug): array
         'canonical' => url('article/' . $a['slug']),
         'image' => $image ?: null,
         'og_type' => 'article',
+        'article_times' => [date('c', strtotime($a['published_at'] . ' UTC')), date('c', strtotime(($a['updated_at'] ?: $a['published_at']) . ' UTC'))],
         'schema' => $schema,
     ]);
 }

@@ -38,11 +38,47 @@ function pin_title(string $title): string
     return $t;
 }
 
-/** Gambar sumber artikel: sampul, atau thumbnail video yang cocok dengan kata kuncinya. */
+/** Kata penting (≥3 huruf, bukan kata umum) untuk mencocokkan judul. */
+function title_words(string $text): array
+{
+    static $stop = ['the', 'and', 'for', 'with', 'who', 'that', 'this', 'from', 'after', 'about', 'what', 'watch', 'short', 'drama', 'dramas',
+        'full', 'movie', 'episode', 'episodes', 'guide', 'best', 'free', 'online', 'story', 'how', 'why', 'der', 'die', 'das', 'und', 'mit',
+        'für', 'von', 'wie', 'ein', 'eine', 'yang', 'dan', 'untuk', 'dengan', 'los', 'las', 'una', 'des', 'les', 'pour', 'een', 'het', 'van'];
+    preg_match_all('/[\p{L}\p{N}]{3,}/u', mb_strtolower($text), $m);
+    return array_values(array_diff(array_unique($m[0]), $stop));
+}
+
+/**
+ * Video yang paling cocok dengan artikel: kandidat dari kata kunci + judul, diberi skor kecocokan kata dengan judul artikel.
+ * (Pencarian biasa diurutkan menurut views sehingga bisa memilih drama lain yang kebetulan memuat kata yang sama.)
+ */
+function article_videos(array $a, int $limit = 8): array
+{
+    $kw = trim((string)($a['keyword'] ?? ''));
+    $words = title_words((string)$a['title'] . ' ' . $kw);
+    $cands = [];
+    foreach (array_filter([$kw, implode(' ', array_slice(title_words((string)$a['title']), 0, 3)), implode(' ', array_slice(title_words($kw), 0, 3))]) as $term) {
+        foreach (videos_search($term, 1, 30)[0] as $v) {
+            $cands[$v['id']] = $v;
+        }
+    }
+    if (!$cands || !$words) {
+        return array_slice(array_values($cands), 0, $limit);
+    }
+    $score = [];
+    foreach ($cands as $id => $v) {
+        $vw = title_words((string)$v['title']);
+        $score[$id] = count(array_intersect($words, $vw)) * 1000000 + min(999999, (int)($v['views'] / 1000));
+    }
+    arsort($score);
+    return array_slice(array_map(fn($id) => $cands[$id], array_keys($score)), 0, $limit);
+}
+
+/** Gambar sumber artikel: sampul, atau thumbnail video yang paling cocok. */
 function article_source_image(array $a): string
 {
     $img = (string)($a['cover'] ?? '');
-    if ($img === '' && trim((string)($a['keyword'] ?? '')) !== '' && ($rv = videos_search((string)$a['keyword'], 1, 1)[0])) {
+    if ($img === '' && ($rv = article_videos($a, 1))) {
         $img = (string)($rv[0]['thumb'] ?: video_thumb($rv[0], 'hqdefault'));
     }
     return $img;
@@ -92,7 +128,7 @@ function pin_image(string $k, string $slug): array
     }
     $id = (string)$row['id'];
     $dir = current_site()->dir('pins');
-    $hash = substr(md5($row['title'] . '|' . $img . '|' . cfg('site.accent') . '|' . cfg('site.url') . '|' . pin_cta_text() . '|' . cfg('social.pin_kicker', '') . '|3'), 0, 10);
+    $hash = substr(md5($row['title'] . '|' . $img . '|' . cfg('site.accent') . '|' . cfg('site.url') . '|' . pin_cta_text() . '|' . cfg('social.pin_kicker', '') . '|4'), 0, 10);
     $file = $dir . '/' . $k . '-' . preg_replace('/[^\w-]/', '', $id) . '-' . $hash . '.jpg';
     if (!is_file($file)) {
         $jpg = pin_render(pin_title((string)$row['title']), pin_fetch_image($img));
@@ -285,7 +321,7 @@ function pin_render(string $title, ?GdImage $src): string
     }
 
     // Label kecil di atas judul (opsional), mis. "STEP-BY-STEP GUIDE" / "EASY RECIPE" — warna aksen yang dicerahkan agar terbaca
-    $kicker = mb_strtoupper(pin_title(trim((string)cfg('social.pin_kicker', ''))));
+    $kicker = mb_strtoupper(rtrim(pin_title(trim((string)cfg('social.pin_kicker', ''))), '.!'));
     if ($kicker !== '') {
         $light = imagecolorallocate($im, (int)(($ar + 255 * 1.4) / 2.4), (int)(($ag + 255 * 1.4) / 2.4), (int)(($ab + 255 * 1.4) / 2.4));
         $kw = pin_text_w($kicker, 32);

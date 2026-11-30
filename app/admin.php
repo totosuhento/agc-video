@@ -1392,7 +1392,7 @@ function page_article_edit(): void
                 if ($form['title'] === '') {
                     throw new RuntimeException('Isi judul dulu.');
                 }
-                $titles = $form['keyword'] !== '' ? array_column(videos_search($form['keyword'], 1, 15)[0], 'title') : [];
+                $titles = $form['keyword'] !== '' ? array_column(article_videos(['title' => (string)$form['title'], 'keyword' => (string)$form['keyword']], 15), 'title') : [];
                 $form['body'] = AI::article($form['title'], $form['keyword'], $titles, $form['notes']);
                 if ($form['excerpt'] === '') {
                     $form['excerpt'] = excerpt((string)preg_replace('/[#*>\[\]]/', '', $form['body']), 155);

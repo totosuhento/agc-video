@@ -38,6 +38,9 @@ $hasArticles = function_exists('articles_count') && articles_count() > 0;
 <meta property="og:description" content="<?= e($description) ?>">
 <meta property="og:type" content="<?= e($og_type) ?>">
 <meta property="og:locale" content="<?= e(locale_code()) ?>">
+<?php if (!empty($article_times)): ?><meta property="article:published_time" content="<?= e($article_times[0]) ?>">
+<meta property="article:modified_time" content="<?= e($article_times[1]) ?>">
+<?php endif; ?>
 <?php if ($image): ?><meta property="og:image" content="<?= e($image) ?>">
 <meta name="twitter:card" content="summary_large_image">
 <?php endif; ?>

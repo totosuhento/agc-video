@@ -157,10 +157,7 @@ function fed_pending(string $net, int $limit, bool $backfill = false): array
                AND NOT EXISTS (SELECT 1 FROM social_posts p WHERE p.network = ? AND p.kind = 'article' AND p.ref_id = a.id)
                ORDER BY a.published_at " . ($backfill ? 'DESC' : 'ASC') . ' LIMIT ?', [$since, now(), $net, $limit])->fetchAll();
     foreach ($arts as $a) {
-        $img = (string)$a['cover'];
-        if ($img === '' && trim((string)$a['keyword']) !== '' && ($rv = videos_search((string)$a['keyword'], 1, 1)[0])) {
-            $img = (string)($rv[0]['thumb'] ?: video_thumb($rv[0], 'hqdefault'));
-        }
+        $img = article_source_image($a);
         $items[] = ['kind' => 'article', 'id' => (int)$a['id'], 'title' => (string)$a['title'], 'url' => url('article/' . $a['slug']),
             'desc' => excerpt((string)$a['excerpt'], 200), 'img' => $img];
     }

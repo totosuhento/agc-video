@@ -487,16 +487,13 @@ function feed_xml(): array
     $items = [];
     foreach (q("SELECT slug, title, excerpt, cover, keyword, published_at FROM articles WHERE status = 'published' AND published_at <= ?
                 ORDER BY published_at DESC LIMIT 30", [now()])->fetchAll() as $a) {
-        $img = (string)$a['cover'];
-        if ($img === '' && trim((string)$a['keyword']) !== '' && ($rv = videos_search((string)$a['keyword'], 1, 1)[0])) {
-            $img = (string)($rv[0]['thumb'] ?: video_thumb($rv[0], 'hqdefault'));
-        }
+        $img = pin_url('article', (string)$a['slug'], (string)$a['title']) ?: article_source_image($a);
         $items[] = ['t' => $a['title'], 'u' => url('article/' . $a['slug']), 'd' => (string)$a['excerpt'], 'img' => $img, 'at' => $a['published_at']];
     }
     foreach (q('SELECT id, slug, title, thumb, ai_summary, description, source, created_at FROM videos WHERE is_active = 1 AND ' . video_index_sql()
                . ' ORDER BY created_at DESC LIMIT 30')->fetchAll() as $v) {
         $items[] = ['t' => $v['title'], 'u' => url('video/' . $v['slug']), 'd' => (string)($v['ai_summary'] ?: clean_description((string)$v['description'])),
-            'img' => (string)($v['thumb'] ?: video_thumb($v, 'hqdefault')), 'at' => $v['created_at']];
+            'img' => pin_url('video', (string)$v['slug'], (string)$v['title']) ?: (string)($v['thumb'] ?: video_thumb($v, 'hqdefault')), 'at' => $v['created_at']];
     }
     usort($items, fn($a, $b) => strcmp((string)$b['at'], (string)$a['at']));
     $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"

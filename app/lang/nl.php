@@ -55,6 +55,7 @@ return [
     'top_cite' => 'Deze ranglijst gebruiken',
     'top_cite_help' => 'Je mag deze lijst delen of insluiten. Link graag naar de bron:',
     'top_copy' => 'HTML kopiëren',
+    'pin_cta' => 'Nu gratis kijken',
     'top_meta' => 'Top %1$d meest bekeken {niche} van dit moment, gerangschikt op weergaven en elk uur bijgewerkt op %2$s.',
     'series_list_meta' => "Complete playlists met alle video's in de juiste volgorde op %s.",
     'video_meta' => 'Bekijk %s van het officiële kanaal %s.',

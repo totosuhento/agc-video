@@ -55,6 +55,7 @@ return [
     'top_cite' => 'Pakai peringkat ini',
     'top_cite_help' => 'Silakan bagikan atau pasang daftar ini di situs Anda. Mohon cantumkan tautan ke sumbernya:',
     'top_copy' => 'Salin HTML',
+    'pin_cta' => 'Tonton sekarang',
     'top_meta' => '%1$d {niche} paling banyak ditonton saat ini, diurutkan berdasarkan penayangan dan diperbarui setiap jam di %2$s.',
     'series_list_meta' => 'Playlist lengkap dengan semua video secara berurutan di %s.',
     'video_meta' => 'Tonton %s dari channel resmi %s.',

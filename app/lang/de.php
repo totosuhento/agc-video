@@ -55,6 +55,7 @@ return [
     'top_cite' => 'Dieses Ranking verwenden',
     'top_cite_help' => 'Du darfst diese Liste gerne teilen oder einbinden. Bitte verlinke die Quelle:',
     'top_copy' => 'HTML kopieren',
+    'pin_cta' => 'Jetzt ansehen',
     'top_meta' => 'Die %1$d meistgesehenen {niche} im Moment – nach Aufrufen sortiert und stündlich aktualisiert auf %2$s.',
     'series_list_meta' => 'Komplette Playlists mit allen Videos in der richtigen Reihenfolge auf %s.',
     'video_meta' => '%s – Video vom offiziellen Kanal %s.',

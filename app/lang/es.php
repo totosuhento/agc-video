@@ -55,6 +55,7 @@ return [
     'top_cite' => 'Usa este ranking',
     'top_cite_help' => 'Puedes compartir o insertar esta lista. Por favor, enlaza la fuente:',
     'top_copy' => 'Copiar HTML',
+    'pin_cta' => 'Ver ahora gratis',
     'top_meta' => 'Top %1$d: {niche} más populares ahora mismo, según visualizaciones y actualizado cada hora en %2$s.',
     'series_list_meta' => 'Listas completas con todos los videos en el orden correcto en %s.',
     'video_meta' => 'Mira %s del canal oficial %s.',

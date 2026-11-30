@@ -19,3 +19,4 @@ require ROOT . '/app/db.php';
 require ROOT . '/app/repo.php';
 require ROOT . '/app/social.php';
 require ROOT . '/app/seo.php';
+require ROOT . '/app/pin.php';

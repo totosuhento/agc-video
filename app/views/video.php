@@ -51,7 +51,7 @@ $player = $src === 'nasa' ? 'mp4' : 'iframe';
       <span class="badge"><?= e(is_public_domain_source($src) ? t('public_domain') : t('official_channel')) ?></span>
       <?php if (($su = video_source_url($v)) !== ''): ?><a href="<?= e($su) ?>" target="_blank" rel="noopener nofollow"><?= e(t('watch_on_youtube', source_name($src))) ?> ↗</a><?php endif; ?>
     </p>
-    <?= share_buttons(url('video/' . $v['slug']), $v['title'], $poster) ?>
+    <?= share_buttons(url('video/' . $v['slug']), $v['title'], pin_url('video', (string)$v['slug'], (string)$v['title']) ?: $poster) ?>
 
     <?php if (!empty($articles)): ?>
     <section class="block">

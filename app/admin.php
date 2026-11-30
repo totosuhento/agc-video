@@ -1542,6 +1542,7 @@ function page_social(): void
             $c['social']['masto_token'] = trim((string)post('social.masto_token'));
         }
         $c['social']['fed_videos'] = (bool)post('social.fed_videos', false);
+        $c['social']['pin_images'] = (bool)post('social.pin_images', false);
         $c['social']['fed_per_run'] = clamp_int(post('social.fed_per_run'), 1, 10, 3);
         $c['social']['fed_hashtags'] = mb_substr(trim((string)post('social.fed_hashtags')), 0, 200);
         $c['push']['head'] = (string)post('push.head');
@@ -1581,6 +1582,12 @@ function page_social(): void
         <p class="help">Feed RSS situs ini (artikel + video baru, dengan gambar besar): <code><?= e(rtrim((string)cfg('site.url'), '/')) ?>/feed.xml</code><br>
           <b>Pinterest</b> sangat kuat untuk trafik AS/Eropa: buat akun bisnis → Settings → <i>Bulk create Pins</i> → <i>Auto-publish</i> → tempel URL feed di atas dan pilih board.
           Pinterest lalu membuat pin otomatis untuk setiap artikel/video baru. Juga bisa didaftarkan di Flipboard dan Feedly.</p>
+        <label class="check"><input type="checkbox" name="social[pin_images]" value="1" <?= $c['social']['pin_images'] ? 'checked' : '' ?>> Gambar pin vertikal otomatis (1000×1500: gambar + judul besar + tombol "<?= e(t('pin_cta')) ?>")</label>
+        <?php if (!pin_supported()): ?><p class="msg err">Server ini belum punya ekstensi PHP <b>GD + FreeType</b>, jadi feed memakai thumbnail biasa. Aktifkan "gd" di cPanel → Select PHP Version → Extensions.</p>
+        <?php elseif ($c['social']['pin_images'] && ($pv = q("SELECT slug, title FROM articles WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC LIMIT 1", [now()])->fetch()) && ($pu = pin_url('article', (string)$pv['slug'], (string)$pv['title']))): ?>
+          <p class="help">Contoh dari artikel terbaru: <a href="<?= e($pu) ?>" target="_blank" rel="noopener">lihat gambar pin</a>. Gambar dibuat sekali lalu disimpan; dipakai feed Pinterest dan tombol share Pinterest.
+            Judul berhuruf non-Latin (Korea, Jepang, Mandarin, Hindi) tetap memakai thumbnail biasa.</p>
+        <?php endif; ?>
       </fieldset>
 
       <fieldset><legend>Auto-post ke channel Telegram</legend>

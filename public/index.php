@@ -82,6 +82,7 @@ $routes = [
     '#^/sitemap-(pages|series|videos)-(\d+)\.xml$#' => 'sitemap_part',
     '#^/robots\.txt$#'                        => 'robots_txt',
     '#^/feed\.xml$#'                          => 'feed_xml',
+    '#^/pin/(a|v)/([a-z0-9-]{1,120})\.jpg$#'  => 'pin_image',
     '#^/top$#'                                => 'page_top',
     '#^/ads\.txt$#'                           => 'ads_txt_page',
     '#^/articles$#'                           => 'page_articles',

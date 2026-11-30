@@ -8,7 +8,7 @@
   <?php $cta = article_cta($a); ?>
   <div class="post-body"><?= md_render((string)$a['body'], in_array($cta['pos'], ['middle', 'both'], true) ? $cta['html'] : '', $cta['pos'] === 'middle') ?></div>
   <?php if (in_array($cta['pos'], ['end', 'both'], true)) echo $cta['html']; ?>
-  <?= share_buttons(url('article/' . $a['slug']), $a['title'], $image) ?>
+  <?= share_buttons(url('article/' . $a['slug']), $a['title'], pin_url('article', (string)$a['slug'], (string)$a['title']) ?: $image) ?>
 </article>
 
 <?php if ($related): ?>

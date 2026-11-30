@@ -56,6 +56,7 @@ return [
     'top_cite' => 'Use this ranking',
     'top_cite_help' => 'You are welcome to share or embed this list. Please link back to the source:',
     'top_copy' => 'Copy HTML',
+    'pin_cta' => 'Watch free now',
     'top_meta' => 'The %1$d most-watched {niche} right now, ranked by views and updated every hour on %2$s.',
     'series_list_meta' => 'Complete playlists with every video in the right order on %s.',
     'video_meta' => 'Watch %s from the official %s channel.',

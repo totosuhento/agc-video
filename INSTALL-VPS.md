@@ -54,7 +54,7 @@ server {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php8.3-fpm.sock;
     }
-    location ~* \.(css|js|png|jpg|svg|ico|woff2)$ { expires 30d; access_log off; }
+    location ~* \.(css|js|png|jpg|svg|ico|woff2)$ { try_files $uri /index.php$is_args$args; expires 30d; access_log off; }
     location ~ /\. { deny all; }
 }
 ```

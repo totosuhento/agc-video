@@ -55,6 +55,7 @@ return [
     'top_cite' => 'Utiliser ce classement',
     'top_cite_help' => 'Vous pouvez partager ou intégrer cette liste. Merci de mettre un lien vers la source :',
     'top_copy' => 'Copier le HTML',
+    'pin_cta' => 'Regarder maintenant',
     'top_meta' => 'Top %1$d : {niche} les plus populaires du moment, classement par vues mis à jour toutes les heures sur %2$s.',
     'series_list_meta' => 'Des playlists complètes avec toutes les vidéos dans le bon ordre sur %s.',
     'video_meta' => 'Regardez %s de la chaîne officielle %s.',

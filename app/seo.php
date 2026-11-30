@@ -27,6 +27,7 @@ const SEO_VERIFY = [
     'bing_verify' => ['msvalidate.01', 'Bing Webmaster Tools'],
     'naver_verify' => ['naver-site-verification', 'Naver Search Advisor (Korea)'],
     'yandex_verify' => ['yandex-verification', 'Yandex Webmaster'],
+    'pinterest_verify' => ['p:domain_verify', 'Pinterest (klaim website)'],
 ];
 
 /** Terima kode saja atau seluruh tag <meta ... content="..."> yang ditempel dari Search Console. */

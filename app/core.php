@@ -283,7 +283,10 @@ function default_config(): array
         'sources' => [],                  // sumber selain YouTube: [{type, value}]
         'seo' => ['top_enabled' => true, 'top_count' => 20, 'video_index' => 'smart', 'indexnow' => true, 'google_verify' => '', 'bing_verify' => '', 'naver_verify' => '', 'yandex_verify' => ''],
         'share' => ['enabled' => true, 'networks' => ['whatsapp', 'telegram', 'facebook', 'x', 'pinterest', 'reddit']],
-        'social' => ['telegram_enabled' => false, 'telegram_token' => '', 'telegram_chat' => '', 'telegram_per_run' => 5],
+        'social' => ['telegram_enabled' => false, 'telegram_token' => '', 'telegram_chat' => '', 'telegram_per_run' => 5,
+            'bsky_enabled' => false, 'bsky_handle' => '', 'bsky_password' => '', 'bsky_pds' => '',
+            'masto_enabled' => false, 'masto_instance' => '', 'masto_token' => '',
+            'fed_videos' => false, 'fed_per_run' => 3, 'fed_hashtags' => ''],
         'push' => ['head' => '', 'sw_name' => '', 'sw_code' => ''],
         'legal' => ['name' => '', 'address' => ''],
         'analytics' => '',

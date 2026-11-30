@@ -1504,6 +1504,24 @@ function page_social(): void
             }
             redirect('/admin/social');
         }
+        if (preg_match('/^(bsky|masto)_(test|backfill)$/', (string)post('act'), $m)) {
+            [, $net, $what] = $m;
+            try {
+                if (!fed_enabled($net)) {
+                    throw new RuntimeException('centang "Aktifkan" dan isi datanya, lalu Simpan dulu.');
+                }
+                if ($what === 'test') {
+                    $who = $net === 'bsky' ? '@' . fed_bsky_login()[2] : fed_masto_verify();
+                    flash(FED_NETWORKS[$net] . ': login berhasil sebagai ' . $who . '. Belum ada yang diposting.');
+                } else {
+                    $n = fed_run($net, true, 3);
+                    flash(FED_NETWORKS[$net] . ': ' . ($n ? "$n artikel terbaru diposting." : 'tidak ada artikel terbit yang belum dikirim.'));
+                }
+            } catch (Throwable $e) {
+                flash(FED_NETWORKS[$net] . ' gagal: ' . $e->getMessage(), 'err');
+            }
+            redirect('/admin/social');
+        }
         $c['share']['enabled'] = (bool)post('share.enabled', false);
         $c['share']['networks'] = array_values(array_intersect(array_keys(SHARE_NETWORKS), (array)post('share.networks', [])));
         $wasOn = (bool)$c['social']['telegram_enabled'];
@@ -1511,6 +1529,21 @@ function page_social(): void
         $c['social']['telegram_token'] = trim((string)post('social.telegram_token'));
         $c['social']['telegram_chat'] = trim((string)post('social.telegram_chat'));
         $c['social']['telegram_per_run'] = clamp_int(post('social.telegram_per_run'), 1, 30, 5);
+        $fedWas = ['bsky' => (bool)$c['social']['bsky_enabled'], 'masto' => (bool)$c['social']['masto_enabled']];
+        $c['social']['bsky_enabled'] = (bool)post('social.bsky_enabled', false);
+        $c['social']['bsky_handle'] = ltrim(trim((string)post('social.bsky_handle')), '@');
+        if (trim((string)post('social.bsky_password')) !== '') {
+            $c['social']['bsky_password'] = trim((string)post('social.bsky_password'));
+        }
+        $c['social']['bsky_pds'] = trim((string)post('social.bsky_pds'));
+        $c['social']['masto_enabled'] = (bool)post('social.masto_enabled', false);
+        $c['social']['masto_instance'] = trim((string)post('social.masto_instance'));
+        if (trim((string)post('social.masto_token')) !== '') {
+            $c['social']['masto_token'] = trim((string)post('social.masto_token'));
+        }
+        $c['social']['fed_videos'] = (bool)post('social.fed_videos', false);
+        $c['social']['fed_per_run'] = clamp_int(post('social.fed_per_run'), 1, 10, 3);
+        $c['social']['fed_hashtags'] = mb_substr(trim((string)post('social.fed_hashtags')), 0, 200);
         $c['push']['head'] = (string)post('push.head');
         $name = trim((string)post('push.sw_name'));
         $c['push']['sw_name'] = preg_match('/^[A-Za-z0-9_.-]{1,60}\.js$/', $name) ? $name : '';
@@ -1518,6 +1551,11 @@ function page_social(): void
         $site->save($c);
         if (!$wasOn && $c['social']['telegram_enabled']) {
             meta_set('tg_since', now());   // hanya video/artikel baru setelah ini yang dikirim
+        }
+        foreach ($fedWas as $net => $was) {
+            if (!$was && $c['social'][$net . '_enabled']) {
+                meta_set($net . '_since', now());
+            }
         }
         cache_clear();
         flash('Pengaturan sosial disimpan.');
@@ -1555,6 +1593,36 @@ function page_social(): void
         <p class="help">Cara: buat bot di @BotFather → salin token → buat channel → tambahkan bot sebagai <b>admin</b> channel → simpan → klik "Kirim tes". Hanya konten yang masuk <i>setelah</i> fitur diaktifkan yang dikirim (tidak membanjiri channel).</p>
       </fieldset>
 
+      <fieldset id="bluesky"><legend>Auto-post ke Bluesky</legend>
+        <label class="check"><input type="checkbox" name="social[bsky_enabled]" value="1" <?= $c['social']['bsky_enabled'] ? 'checked' : '' ?>> Aktifkan — posting artikel baru otomatis (kartu link + gambar)</label>
+        <div class="grid3">
+          <label>Handle <small>(mis. namaanda.bsky.social)</small><input name="social[bsky_handle]" value="<?= e($c['social']['bsky_handle']) ?>" placeholder="namaanda.bsky.social" autocomplete="off"></label>
+          <label>App Password <small><?= $c['social']['bsky_password'] !== '' ? '(tersimpan — kosongkan bila tidak diganti)' : '' ?></small><input type="password" name="social[bsky_password]" value="" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="new-password"></label>
+          <label>Server <small>(opsional)</small><input name="social[bsky_pds]" value="<?= e($c['social']['bsky_pds']) ?>" placeholder="https://bsky.social"></label>
+        </div>
+        <p class="help">Cara: buka Bluesky → <b>Settings → Privacy and security → App passwords → Add App Password</b> → beri nama "Nexora" → salin kodenya ke sini.
+          <b>Jangan</b> pakai password login utama Anda. App Password bisa dicabut kapan saja tanpa mengganti password akun.</p>
+      </fieldset>
+
+      <fieldset id="mastodon"><legend>Auto-post ke Mastodon</legend>
+        <label class="check"><input type="checkbox" name="social[masto_enabled]" value="1" <?= $c['social']['masto_enabled'] ? 'checked' : '' ?>> Aktifkan — posting artikel baru otomatis (pratinjau link dibuat Mastodon)</label>
+        <div class="grid2">
+          <label>Alamat server <small>(mis. mastodon.social)</small><input name="social[masto_instance]" value="<?= e($c['social']['masto_instance']) ?>" placeholder="mastodon.social"></label>
+          <label>Access token <small><?= $c['social']['masto_token'] !== '' ? '(tersimpan — kosongkan bila tidak diganti)' : '' ?></small><input type="password" name="social[masto_token]" value="" autocomplete="new-password"></label>
+        </div>
+        <p class="help">Cara: di Mastodon buka <b>Preferences → Development → New application</b> → nama "Nexora" → centang hanya <code>write:statuses</code> → Submit → buka aplikasinya → salin <b>Your access token</b> ke sini.</p>
+      </fieldset>
+
+      <fieldset><legend>Isi posting Bluesky & Mastodon</legend>
+        <div class="grid2">
+          <label>Hashtag <small>(maks. 5, dipisah spasi)</small><input name="social[fed_hashtags]" value="<?= e($c['social']['fed_hashtags']) ?>" placeholder="#shortdrama #cdrama #romance"></label>
+          <label>Maks. posting per jaringan per jalan cron<input type="number" name="social[fed_per_run]" value="<?= (int)$c['social']['fed_per_run'] ?>" min="1" max="10"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="social[fed_videos]" value="1" <?= $c['social']['fed_videos'] ? 'checked' : '' ?>> Kirim juga video baru yang sudah punya deskripsi AI <small>(bisa banyak — biarkan mati bila hanya ingin artikel)</small></label>
+        <p class="help">Hanya konten yang terbit <i>setelah</i> fitur diaktifkan yang dikirim otomatis (tidak membanjiri akun). Artikel terjadwal terkirim saat jam terbitnya, di jalan cron berikutnya.
+          Untuk mengirim artikel yang sudah terbit sebelumnya, pakai tombol "Kirim 3 artikel terbaru" di bawah.</p>
+      </fieldset>
+
       <fieldset><legend>Push notification (OneSignal, Monetag, PropellerAds, dll.)</legend>
         <label>Script di &lt;head&gt; <small>(dari penyedia push)</small><textarea name="push[head]" rows="3" class="code"><?= e($c['push']['head']) ?></textarea></label>
         <div class="grid2">
@@ -1568,7 +1636,13 @@ function page_social(): void
     </form>
     <?php if ($c['social']['telegram_token'] && $c['social']['telegram_chat']): ?>
     <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="act" value="tg_test"><button class="btn ghost">Kirim tes ke Telegram</button></form>
-    <?php endif;
+    <?php endif; ?>
+    <?php foreach (FED_NETWORKS as $net => $label): if (fed_enabled($net)): ?>
+    <div class="row">
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="<?= $net ?>_test"><button class="btn ghost">Tes login <?= e($label) ?></button></form>
+      <form method="post" onsubmit="return confirm('Posting 3 artikel terbaru yang belum pernah dikirim ke <?= e($label) ?>?')"><?= csrf_field() ?><input type="hidden" name="act" value="<?= $net ?>_backfill"><button class="btn ghost">Kirim 3 artikel terbaru ke <?= e($label) ?></button></form>
+    </div>
+    <?php endif; endforeach;
     echo admin_layout('Sosial & push', (string)ob_get_clean());
 }
 

@@ -80,6 +80,19 @@ function db_migrate(PDO $pdo): void
         PRAGMA user_version = 5;
         SQL);
     }
+    if ($version < 6) {
+        // v6: catatan auto-post per jaringan (Bluesky, Mastodon, ...)
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS social_posts (
+            network TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            ref_id INTEGER NOT NULL,
+            posted_at TEXT,
+            PRIMARY KEY (network, kind, ref_id)
+        );
+        PRAGMA user_version = 6;
+        SQL);
+    }
 }
 
 function db_migrate_v1(PDO $pdo): void

@@ -36,7 +36,7 @@ Dibangun dari dua AGC sebelumnya (Drama China & Tutorial Software Jerman) sebaga
 - **Tulis cepat + jadwal terbit**: tempel banyak topik (boleh bahasa Indonesia) → AI menulis artikel lengkap dalam bahasa situs dan menyimpannya sebagai **draf**, lengkap dengan ringkasan bahasa Indonesia dan tombol *Terjemahkan ke Indonesia* untuk mengecek isi. Draf yang sudah dicek dijadwalkan sekaligus (mis. 1 artikel per hari mulai besok 08:00 WIB); artikel terbit otomatis tepat waktunya.
 - **Situs saudara multi-bahasa**: isi nama grup yang sama di beberapa situs (mis. drakor EN/ES/DE) → otomatis `hreflang` + pemilih bahasa di footer.
 - **Tombol share** ringan (WhatsApp, Telegram, Facebook, X, Pinterest, Reddit, LinkedIn, LINE, VK, Email, salin link, share bawaan HP) tanpa script pihak ketiga.
-- **Auto-post ke channel Telegram** untuk video & artikel baru, dan **push notification** (OneSignal / Monetag / PropellerAds) dengan service worker yang dilayani langsung oleh script.
+- **Auto-post otomatis** ke channel Telegram, **Bluesky** (kartu link + gambar + hashtag), dan **Mastodon** untuk artikel (dan opsional video) baru — plus feed RSS untuk Pinterest auto-publish, dan **push notification** (OneSignal / Monetag / PropellerAds) dengan service worker yang dilayani langsung oleh script.
 - Filter video: durasi minimal (buang Shorts), kata yang wajib/terlarang di judul, otomatis sembunyikan video privat/dihapus/tidak bisa di-embed/18+.
 - Deskripsi unik dengan AI (opsional; Anthropic atau API kompatibel OpenAI).
 - Cron otomatis (Docker), cron biasa (VPS/cPanel), atau **cron lewat URL** (hosting tanpa Cron Jobs).
@@ -61,7 +61,7 @@ Setelah terpasang, semua cara sama: buka **`https://domain-anda/install`** → b
 5. Admin → **Iklan** → tempel kode AdSense / CPM / CPA.
 6. Dashboard → **Ambil video sekarang**. Selanjutnya cron mengambil video baru tiap jam.
 7. Admin → **Artikel** → tulis minimal 3–5 artikel orisinal sebelum mendaftar AdSense.
-8. Admin → **Sosial** → atur tombol share, Telegram, push.
+8. Admin → **Sosial** → atur tombol share, Telegram, Bluesky, Mastodon, push.
 9. Daftarkan `https://domain/sitemap.xml` di Google Search Console.
 
 ## Perintah terminal (opsional)

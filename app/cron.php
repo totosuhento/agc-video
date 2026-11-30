@@ -59,6 +59,7 @@ function run_fetch_site(string $siteId, array $overrides = []): string
         meta_set('last_fetch', now());
         if (function_exists('social_autopost')) {
             social_autopost();
+            fed_autopost();
         }
         try {
             indexnow_ping_new();

@@ -1624,7 +1624,7 @@ function page_social(): void
           <label>Alamat server <small>(mis. mastodon.social)</small><input name="social[masto_instance]" value="<?= e($c['social']['masto_instance']) ?>" placeholder="mastodon.social"></label>
           <label>Access token <small><?= $c['social']['masto_token'] !== '' ? '(tersimpan — kosongkan bila tidak diganti)' : '' ?></small><input type="password" name="social[masto_token]" value="" autocomplete="new-password"></label>
         </div>
-        <p class="help">Cara: di Mastodon buka <b>Preferences → Development → New application</b> → nama "Nexora" → centang hanya <code>write:statuses</code> → Submit → buka aplikasinya → salin <b>Your access token</b> ke sini.</p>
+        <p class="help">Cara: di Mastodon buka <b>Preferences → Development → New application</b> → nama "Nexora" → hapus centang bawaan (read, write, follow), lalu centang <code>profile</code> dan <code>write:statuses</code> saja → Submit → buka aplikasinya → salin <b>Your access token</b> ke sini.</p>
       </fieldset>
 
       <fieldset><legend>Isi posting Bluesky & Mastodon</legend>

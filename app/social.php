@@ -282,6 +282,9 @@ function fed_masto_auth(): array
 function fed_masto_verify(): string
 {
     [$code, $res] = fed_http('GET', fed_masto_base() . '/api/v1/accounts/verify_credentials', fed_masto_auth());
+    if ($code === 403) {
+        return '(token valid; centang juga izin "profile" agar nama akun tampil di sini)';   // token hanya punya write:statuses
+    }
     if ($code !== 200 || empty($res['acct'])) {
         throw new RuntimeException('Mastodon login gagal (' . $code . '): ' . ($res['error'] ?? 'periksa alamat server & access token'));
     }

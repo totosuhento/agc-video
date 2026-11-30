@@ -48,6 +48,23 @@ function article_source_image(array $a): string
     return $img;
 }
 
+/** Teks tombol di gambar pin: isian admin, atau otomatis sesuai niche (preset) situs. */
+function pin_cta_text(): string
+{
+    $custom = trim((string)cfg('social.pin_cta', ''));
+    return $custom !== '' ? $custom : pin_cta_text_auto();
+}
+
+function pin_cta_text_auto(): string
+{
+    return t(match ((string)cfg('site.preset', '')) {
+        'short_drama', 'kdrama', 'anime', 'horror' => 'pin_cta',
+        'software_tutorial' => 'pin_cta_tutorial',
+        'cooking' => 'pin_cta_recipe',
+        default => 'pin_cta_doc',
+    });
+}
+
 /** URL gambar pin untuk feed / tombol share. Kosong bila fitur mati atau judul tidak bisa ditulis. */
 function pin_url(string $kind, string $slug, string $title): string
 {
@@ -75,7 +92,7 @@ function pin_image(string $k, string $slug): array
     }
     $id = (string)$row['id'];
     $dir = current_site()->dir('pins');
-    $hash = substr(md5($row['title'] . '|' . $img . '|' . cfg('site.accent') . '|' . cfg('site.url') . '|2'), 0, 10);
+    $hash = substr(md5($row['title'] . '|' . $img . '|' . cfg('site.accent') . '|' . cfg('site.url') . '|' . pin_cta_text() . '|' . cfg('social.pin_kicker', '') . '|3'), 0, 10);
     $file = $dir . '/' . $k . '-' . preg_replace('/[^\w-]/', '', $id) . '-' . $hash . '.jpg';
     if (!is_file($file)) {
         $jpg = pin_render(pin_title((string)$row['title']), pin_fetch_image($img));
@@ -262,9 +279,20 @@ function pin_render(string $title, ?GdImage $src): string
         $cy = $y + (int)($bh / 2);
         imagefilledellipse($im, $cx, $cy, 120, 120, imagecolorallocatealpha($im, 0, 0, 0, 50));
         imagefilledpolygon($im, [$cx - 18, $cy - 30, $cx - 18, $cy + 30, $cx + 32, $cy], $white);
-        $y += $bh + 60;
+        $y += $bh + 40;
     } else {
         $y += 120;
+    }
+
+    // Label kecil di atas judul (opsional), mis. "STEP-BY-STEP GUIDE" / "EASY RECIPE" — warna aksen yang dicerahkan agar terbaca
+    $kicker = mb_strtoupper(pin_title(trim((string)cfg('social.pin_kicker', ''))));
+    if ($kicker !== '') {
+        $light = imagecolorallocate($im, (int)(($ar + 255 * 1.4) / 2.4), (int)(($ag + 255 * 1.4) / 2.4), (int)(($ab + 255 * 1.4) / 2.4));
+        $kw = pin_text_w($kicker, 32);
+        $kx = (int)(($W - $kw) / 2);
+        imagefilledrectangle($im, $kx, $y + 52, $kx + $kw, $y + 57, $accent);
+        imagettftext($im, 32, 0, $kx, $y + 40, $light, pin_font(), $kicker);
+        $y += 80;
     }
 
     // Judul: ukuran huruf menyesuaikan agar muat (maks. 5 baris) di ruang yang tersisa
@@ -285,7 +313,9 @@ function pin_render(string $title, ?GdImage $src): string
     }
     $ty = $y + (int)(($room - count($lines) * $lh) / 2) + (int)round($size * 1.25);
     $barY = $ty - (int)round($size * 1.33) - 28;
-    imagefilledrectangle($im, (int)($W / 2) - 50, $barY, (int)($W / 2) + 50, $barY + 8, $accent);
+    if ($kicker === '' && $barY >= $y + 4) {
+        imagefilledrectangle($im, (int)($W / 2) - 50, $barY, (int)($W / 2) + 50, $barY + 8, $accent);
+    }
     foreach ($lines as $line) {
         $lw = pin_text_w($line, $size);
         $lx = (int)(($W - $lw) / 2);
@@ -295,7 +325,7 @@ function pin_render(string $title, ?GdImage $src): string
     }
 
     // Tombol ajakan + domain
-    $cta = mb_strtoupper(pin_title(t('pin_cta')) ?: 'Watch now');   // bahasa non-Latin → teks Inggris (font Latin)
+    $cta = mb_strtoupper(pin_title(pin_cta_text()) ?: 'Watch now');   // bahasa non-Latin → teks Inggris (font Latin)
     $cw = pin_text_w($cta, 40) + 120;
     $cx1 = (int)(($W - $cw) / 2);
     pin_round_rect($im, $cx1, $ctaTop, $cx1 + $cw, $ctaTop + 96, 48, $accent);

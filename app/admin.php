@@ -1543,6 +1543,8 @@ function page_social(): void
         }
         $c['social']['fed_videos'] = (bool)post('social.fed_videos', false);
         $c['social']['pin_images'] = (bool)post('social.pin_images', false);
+        $c['social']['pin_cta'] = mb_substr(trim((string)post('social.pin_cta')), 0, 30);
+        $c['social']['pin_kicker'] = mb_substr(trim((string)post('social.pin_kicker')), 0, 40);
         $c['social']['fed_per_run'] = clamp_int(post('social.fed_per_run'), 1, 10, 3);
         $c['social']['fed_hashtags'] = mb_substr(trim((string)post('social.fed_hashtags')), 0, 200);
         $c['push']['head'] = (string)post('push.head');
@@ -1582,7 +1584,12 @@ function page_social(): void
         <p class="help">Feed RSS situs ini (artikel + video baru, dengan gambar besar): <code><?= e(rtrim((string)cfg('site.url'), '/')) ?>/feed.xml</code><br>
           <b>Pinterest</b> sangat kuat untuk trafik AS/Eropa: buat akun bisnis → Settings → <i>Bulk create Pins</i> → <i>Auto-publish</i> → tempel URL feed di atas dan pilih board.
           Pinterest lalu membuat pin otomatis untuk setiap artikel/video baru. Juga bisa didaftarkan di Flipboard dan Feedly.</p>
-        <label class="check"><input type="checkbox" name="social[pin_images]" value="1" <?= $c['social']['pin_images'] ? 'checked' : '' ?>> Gambar pin vertikal otomatis (1000×1500: gambar + judul besar + tombol "<?= e(t('pin_cta')) ?>")</label>
+        <label class="check"><input type="checkbox" name="social[pin_images]" value="1" <?= $c['social']['pin_images'] ? 'checked' : '' ?>> Gambar pin vertikal otomatis (1000×1500: gambar + judul besar + tombol ajakan)</label>
+        <div class="grid2">
+          <label>Teks tombol di pin <small>(kosong = otomatis sesuai niche: "<?= e(pin_cta_text_auto()) ?>")</small><input name="social[pin_cta]" value="<?= e($c['social']['pin_cta']) ?>" maxlength="30" placeholder="<?= e(pin_cta_text_auto()) ?>"></label>
+          <label>Label kecil di atas judul <small>(opsional)</small><input name="social[pin_kicker]" value="<?= e($c['social']['pin_kicker']) ?>" maxlength="40" placeholder="mis. STEP-BY-STEP GUIDE / EASY RECIPE / NEW EPISODE"></label>
+        </div>
+        <p class="help">Tulis dalam bahasa situs dan huruf Latin. Contoh per niche — drama: <i>Watch free now</i>; tutorial: <i>Watch the tutorial</i> + label <i>Step-by-step guide</i>; resep: <i>Get the recipe</i> + <i>Easy recipe</i>; review produk: <i>See the review</i>; olahraga: <i>Watch highlights</i>.</p>
         <?php if (!pin_supported()): ?><p class="msg err">Server ini belum punya ekstensi PHP <b>GD + FreeType</b>, jadi feed memakai thumbnail biasa. Aktifkan "gd" di cPanel → Select PHP Version → Extensions.</p>
         <?php elseif ($c['social']['pin_images'] && ($pv = q("SELECT slug, title FROM articles WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC LIMIT 1", [now()])->fetch()) && ($pu = pin_url('article', (string)$pv['slug'], (string)$pv['title']))): ?>
           <p class="help">Contoh dari artikel terbaru: <a href="<?= e($pu) ?>" target="_blank" rel="noopener">lihat gambar pin</a>. Gambar dibuat sekali lalu disimpan; dipakai feed Pinterest dan tombol share Pinterest.

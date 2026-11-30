@@ -286,7 +286,7 @@ function default_config(): array
         'social' => ['telegram_enabled' => false, 'telegram_token' => '', 'telegram_chat' => '', 'telegram_per_run' => 5,
             'bsky_enabled' => false, 'bsky_handle' => '', 'bsky_password' => '', 'bsky_pds' => '',
             'masto_enabled' => false, 'masto_instance' => '', 'masto_token' => '',
-            'fed_videos' => false, 'fed_per_run' => 3, 'fed_hashtags' => '', 'pin_images' => true],
+            'fed_videos' => false, 'fed_per_run' => 3, 'fed_hashtags' => '', 'pin_images' => true, 'pin_cta' => '', 'pin_kicker' => ''],
         'push' => ['head' => '', 'sw_name' => '', 'sw_code' => ''],
         'legal' => ['name' => '', 'address' => ''],
         'analytics' => '',

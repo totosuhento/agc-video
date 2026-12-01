@@ -526,15 +526,15 @@ function page_settings(): void
         <p class="help">Channel diatur di menu <a href="/admin/channels">Channel</a>.</p>
       </fieldset>
 
-      <fieldset><legend>Deskripsi unik dengan AI (opsional, biaya API terpisah)</legend>
+      <fieldset id="ai"><legend>🤖 AI: deskripsi video & artikel (opsional, biaya API terpisah)</legend>
         <label class="check"><input type="checkbox" name="ai[enabled]" value="1" <?= $c['ai']['enabled'] ? 'checked' : '' ?>> Aktifkan</label>
         <div class="grid2">
           <label>Provider<select name="ai[provider]"><option value="">(pakai global)</option><option value="anthropic" <?= $c['ai']['provider'] === 'anthropic' ? 'selected' : '' ?>>Anthropic (Claude)</option><option value="openai" <?= $c['ai']['provider'] === 'openai' ? 'selected' : '' ?>>OpenAI / kompatibel</option></select></label>
           <label>Model<input name="ai[model]" value="<?= e($c['ai']['model']) ?>" placeholder="(pakai global)"></label>
           <label>API key<input name="ai[api_key]" value="<?= e($c['ai']['api_key']) ?>" placeholder="(pakai global)"></label>
           <label>Endpoint <small>(khusus API kompatibel OpenAI)</small><input name="ai[endpoint]" value="<?= e($c['ai']['endpoint']) ?>"></label>
-          <label>Deskripsi per jalan<input type="number" name="ai[per_run]" value="<?= (int)$c['ai']['per_run'] ?>" min="1"></label>
-          <label>Artikel antrian per jalan <small>(tiap 30 menit)</small><input type="number" name="ai[articles_per_run]" value="<?= (int)($c['ai']['articles_per_run'] ?? 2) ?>" min="0" max="20"></label>
+          <label>Deskripsi video per jalan <small>(tiap kali cron AI berjalan)</small><input type="number" name="ai[per_run]" value="<?= (int)$c['ai']['per_run'] ?>" min="1"></label>
+          <label>Artikel antrian per jalan <small>(tiap kali cron AI berjalan)</small><input type="number" name="ai[articles_per_run]" value="<?= (int)($c['ai']['articles_per_run'] ?? 2) ?>" min="0" max="20"></label>
         </div>
       </fieldset>
 
@@ -1215,7 +1215,7 @@ function page_articles_admin(): void
                     break;
                 }
             }
-            flash($n ? "$n topik masuk antrian. Diproses otomatis oleh cron (" . (int)cfg('ai.articles_per_run', 2) . ' artikel tiap 30 menit), atau klik "Proses 1 sekarang".' : 'Tidak ada topik.', $n ? 'ok' : 'err');
+            flash($n ? "$n topik masuk antrian. Diproses otomatis oleh cron (" . (int)cfg('ai.articles_per_run', 2) . ' artikel tiap kali cron AI berjalan), atau klik "Proses 1 sekarang".' : 'Tidak ada topik.', $n ? 'ok' : 'err');
             redirect('/admin/articles');
         }
         if ($act === 'ideas') {

@@ -32,6 +32,7 @@ try {
             exit('forbidden');
         }
         header('Content-Type: text/plain; charset=utf-8');
+        header('Cache-Control: no-store, private');   // jangan disimpan CDN hosting
         ignore_user_abort(true);
         @set_time_limit(0);
         run_fetch_all(isset($_GET['site']) ? (string)$_GET['site'] : null, isset($_GET['enrich']));

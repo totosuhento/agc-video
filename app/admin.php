@@ -318,6 +318,8 @@ function page_dashboard(): void
     </ul>
 
     <h2>Jadwal otomatis (cron)</h2>
+    <?php $lf = meta_get('last_fetch'); $stale = !$lf || strtotime($lf . ' UTC') < time() - 3 * 3600; ?>
+    <p class="msg <?= $stale ? 'err' : 'ok' ?>">Cron ambil video terakhir berjalan: <b><?= e($lf ? fmt_date((string)$lf) . ' ' . substr((string)$lf, 11, 5) . ' UTC' : 'belum pernah') ?></b><?= $stale ? ' — cron sepertinya belum terpasang / tidak berjalan.' : '' ?></p>
     <p class="help">Docker: sudah otomatis, tidak perlu apa-apa. VPS / shared hosting: pasang salah satu:</p>
     <pre>7 * * * *    php <?= e(ROOT) ?>/cli/fetch.php > /dev/null 2>&amp;1
 */30 * * * * php <?= e(ROOT) ?>/cli/enrich.php > /dev/null 2>&amp;1</pre>

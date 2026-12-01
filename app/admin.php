@@ -1504,6 +1504,11 @@ function page_social(): void
             }
             redirect('/admin/social');
         }
+        if (post('act') === 'social_now') {
+            social_tick(true);
+            flash('Auto-post dijalankan. Lihat hasilnya di Log (menu Dashboard) atau di akun media sosial Anda.');
+            redirect('/admin/social');
+        }
         if (preg_match('/^(bsky|masto)_(test|backfill)$/', (string)post('act'), $m)) {
             [, $net, $what] = $m;
             try {
@@ -1650,6 +1655,12 @@ function page_social(): void
     </form>
     <?php if ($c['social']['telegram_token'] && $c['social']['telegram_chat']): ?>
     <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="act" value="tg_test"><button class="btn ghost">Kirim tes ke Telegram</button></form>
+    <?php endif; ?>
+    <?php if (cfg('social.telegram_enabled') || fed_enabled('bsky') || fed_enabled('masto')): ?>
+    <div class="row">
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="act" value="social_now"><button class="btn ghost">Kirim artikel baru yang tertunda sekarang</button></form>
+      <p class="help">Dicek otomatis tiap ±10 menit saat situs dikunjungi, dan tiap cron berjalan. Terakhir dicek: <?= e(($t = meta_get('social_tick')) ? fmt_date((string)$t) . ' ' . substr((string)$t, 11, 5) . ' UTC' : 'belum pernah') ?>.</p>
+    </div>
     <?php endif; ?>
     <?php foreach (FED_NETWORKS as $net => $label): if (fed_enabled($net)): ?>
     <div class="row">

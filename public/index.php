@@ -65,6 +65,7 @@ if ($cacheable && ($hit = cache_get($key)) !== null) {
     header('Content-Type: ' . $hit['type']);
     header('X-Cache: HIT');
     echo $hit['body'];
+    social_tick_after_response();
     exit;
 }
 
@@ -113,3 +114,4 @@ if (($res['status'] ?? 200) === 200 && $cacheable) {
     cache_put($key, $res['type'], $res['body']);
 }
 echo $res['body'];
+social_tick_after_response();

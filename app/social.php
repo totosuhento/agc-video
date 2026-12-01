@@ -344,6 +344,52 @@ function fed_run(string $net, bool $backfill = false, int $limit = 0): int
     return $sent;
 }
 
+/**
+ * Auto-post tanpa menunggu cron fetch: dicek paling sering tiap 10 menit, dijalankan SETELAH halaman terkirim ke pengunjung
+ * (pengunjung tidak menunggu). Artikel terjadwal jadi langsung terkirim ke Telegram/Bluesky/Mastodon & IndexNow saat jam terbitnya.
+ */
+function social_tick(bool $force = false): void
+{
+    $last = (string)meta_get('social_tick', '');
+    if (!$force && $last !== '' && strtotime($last . ' UTC') > time() - 600) {
+        return;
+    }
+    meta_set('social_tick', now());
+    $lock = @fopen(current_site()->dir() . '/social.lock', 'c');
+    if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+        return;
+    }
+    try {
+        social_autopost();
+        fed_autopost();
+        indexnow_ping_new();
+    } catch (Throwable $e) {
+        logmsg('Auto-post: ' . $e->getMessage());
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
+/** Selesaikan respons ke pengunjung dulu, lalu jalankan social_tick(). Tanpa dukungan server → dilewati (cron yang menangani). */
+function social_tick_after_response(): void
+{
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        litespeed_finish_request();
+    } else {
+        return;
+    }
+    ignore_user_abort(true);
+    @set_time_limit(90);
+    try {
+        social_tick();
+    } catch (Throwable $e) {
+        error_log('[agc] social_tick: ' . $e->getMessage());
+    }
+}
+
 function fed_autopost(): void
 {
     foreach (array_keys(FED_NETWORKS) as $net) {

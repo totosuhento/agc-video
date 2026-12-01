@@ -16,6 +16,7 @@ function run_fetch_site(string $siteId, array $overrides = []): string
     $ytChannels = array_values(array_filter(array_map('trim', (array)cfg('youtube.channels', []))));
     $others = array_values(array_filter((array)cfg('sources', []), fn($s) => trim((string)($s['value'] ?? '')) !== ''));
     if (!$ytChannels && !$others) {
+        social_tick(true);
         return "[$siteId] dilewati: belum ada channel / sumber video";
     }
     $lock = fopen($site->dir() . '/fetch.lock', 'c');
@@ -57,15 +58,7 @@ function run_fetch_site(string $siteId, array $overrides = []): string
         }
         Fetcher::purgeInactive();
         meta_set('last_fetch', now());
-        if (function_exists('social_autopost')) {
-            social_autopost();
-            fed_autopost();
-        }
-        try {
-            indexnow_ping_new();
-        } catch (Throwable $e) {
-            logmsg('IndexNow gagal: ' . $e->getMessage());
-        }
+        social_tick(true);   // Telegram, Bluesky, Mastodon, IndexNow
     } catch (Throwable $e) {
         logmsg('ERROR: ' . $e->getMessage());
     } finally {
@@ -95,6 +88,7 @@ function cleanup_removed_channels(array $keep): void
 function run_enrich_site(string $siteId): int
 {
     $site = Site::activate($siteId);
+    social_tick();   // artikel terjadwal yang baru terbit → langsung dikirim ke media sosial
     if (trim((string)cfg('ai.api_key', '')) === '') {
         return 0;
     }

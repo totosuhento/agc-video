@@ -59,7 +59,9 @@ try {
     error_log('[agc] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     http_response_code(500);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('Server error. Cek izin tulis folder storage/ dan log PHP.');
+    // Penyebab singkat (tanpa path lengkap server) agar pemilik situs tahu apa yang harus diperbaiki
+    $why = str_replace([ROOT, STORAGE], ['', 'storage'], $e->getMessage());
+    exit("Server error. Cek izin tulis folder storage/ dan log PHP.\n\nPenyebab: " . substr($why, 0, 300) . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')');
 }
 
 security_headers();

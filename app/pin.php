@@ -74,6 +74,22 @@ function article_videos(array $a, int $limit = 8): array
     return array_slice(array_map(fn($id) => $cands[$id], array_keys($score)), 0, $limit);
 }
 
+/**
+ * Video utama artikel: video terkait yang judulnya benar-benar cocok (≥2 kata penting sama, atau 1 bila judul artikel pendek).
+ * Ditampilkan besar di atas artikel agar pengunjung dari Pinterest/sosial langsung bisa menonton.
+ */
+function article_featured_video(array $a, array $related): ?array
+{
+    $words = title_words((string)$a['title'] . ' ' . (string)($a['keyword'] ?? ''));
+    $need = count($words) <= 3 ? 1 : 2;
+    foreach (array_slice($related, 0, 3) as $v) {
+        if (count(array_intersect($words, title_words((string)$v['title']))) >= $need) {
+            return $v;
+        }
+    }
+    return null;
+}
+
 /** Gambar sumber artikel: sampul, atau thumbnail video yang paling cocok. */
 function article_source_image(array $a): string
 {

@@ -319,7 +319,10 @@ function page_dashboard(): void
 
     <h2>Jadwal otomatis (cron)</h2>
     <?php $lf = meta_get('last_fetch'); $stale = !$lf || strtotime($lf . ' UTC') < time() - 3 * 3600; ?>
-    <p class="msg <?= $stale ? 'err' : 'ok' ?>">Cron ambil video terakhir berjalan: <b><?= e($lf ? fmt_date((string)$lf) . ' ' . substr((string)$lf, 11, 5) . ' UTC' : 'belum pernah') ?></b><?= $stale ? ' — cron sepertinya belum terpasang / tidak berjalan.' : '' ?></p>
+    <?php $cs = meta_get('cron_start'); $fmtT = fn($t) => $t ? fmt_date((string)$t) . ' ' . substr((string)$t, 11, 5) . ' UTC' : 'belum pernah'; ?>
+    <p class="msg <?= $stale ? 'err' : 'ok' ?>">Cron ambil video terakhir <b>selesai</b>: <b><?= e($fmtT($lf)) ?></b> · terakhir <b>dimulai</b>: <b><?= e($fmtT($cs)) ?></b>
+      <?php if ($stale && $cs && (!$lf || $cs > $lf)): ?><br>Cron dipanggil tetapi tidak sampai selesai — kemungkinan dihentikan batas waktu hosting. Lihat baris terakhir di Log.
+      <?php elseif ($stale): ?><br>Cron sepertinya belum terpasang / tidak berjalan.<?php endif; ?></p>
     <p class="help">Docker: sudah otomatis, tidak perlu apa-apa. VPS / shared hosting: pasang salah satu:</p>
     <pre>7 * * * *    php <?= e(ROOT) ?>/cli/fetch.php > /dev/null 2>&amp;1
 */30 * * * * php <?= e(ROOT) ?>/cli/enrich.php > /dev/null 2>&amp;1</pre>
@@ -327,8 +330,8 @@ function page_dashboard(): void
       <code><?= e((request_is_https() ? 'https://' : 'http://') . request_host()) ?>/_cron/<?= e(cron_key()) ?></code><br>
       AI (deskripsi + antrian artikel), tiap 30 menit: <code><?= e((request_is_https() ? 'https://' : 'http://') . request_host()) ?>/_cron/<?= e(cron_key()) ?>?enrich=1</code></p>
 
-    <h2>Log terakhir</h2>
-    <pre class="log"><?= e(log_tail(40) ?: 'Belum ada log.') ?></pre>
+    <h2>Log terakhir <small class="muted">(terbaru di atas)</small></h2>
+    <pre class="log"><?= e(implode("\n", array_reverse(explode("\n", log_tail(40)))) ?: 'Belum ada log.') ?></pre>
     <?php echo admin_layout('Dashboard', (string)ob_get_clean());
 }
 

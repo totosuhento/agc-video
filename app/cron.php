@@ -23,6 +23,8 @@ function run_fetch_site(string $siteId, array $overrides = []): string
     if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
         return "[$siteId] dilewati: proses fetch lain masih berjalan";
     }
+    meta_set('cron_start', now());   // tanda cron benar-benar dipanggil (meski nanti dihentikan hosting di tengah jalan)
+    logmsg('Cron ambil video mulai (' . (PHP_SAPI === 'cli' ? 'Scheduled Task' : 'URL') . ')');
     $allowed = [];
     $failed = 0;
     $units = 0;

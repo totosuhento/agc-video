@@ -1,5 +1,8 @@
 <?php
 // Cek kondisi semua file database Nexora:  php cli/dbcheck.php
+if (PHP_SAPI !== 'cli') {
+    exit('CLI only');
+}
 $root = dirname(__DIR__) . '/storage';
 $files = array_merge(glob($root . '/*.sqlite*') ?: [], glob($root . '/sites/*/*.sqlite*') ?: []);
 if (!$files) {

@@ -35,7 +35,12 @@ try {
         header('Cache-Control: no-store, private');   // jangan disimpan CDN hosting
         ignore_user_abort(true);
         @set_time_limit(0);
-        run_fetch_all(isset($_GET['site']) ? (string)$_GET['site'] : null, isset($_GET['enrich']));
+        try {
+            run_fetch_all(isset($_GET['site']) ? (string)$_GET['site'] : null, isset($_GET['enrich']));
+        } catch (Throwable $e) {   // tampilkan penyebab persis (hanya untuk pemegang URL rahasia ini)
+            error_log('[agc] cron: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+            echo 'ERROR: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n";
+        }
         exit;
     }
 

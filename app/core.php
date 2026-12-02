@@ -17,6 +17,9 @@ function main_db(): PDO
         return $pdo;
     }
     ensure_dir(STORAGE);
+    if (!is_file(STORAGE . '/.htaccess')) {   // folder data tidak pernah boleh dibuka dari web
+        @file_put_contents(STORAGE . '/.htaccess', "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n");
+    }
     $pdo = new PDO('sqlite:' . STORAGE . '/main.sqlite', null, null, [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
